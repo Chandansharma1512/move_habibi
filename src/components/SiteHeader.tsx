@@ -1,13 +1,13 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Link, usePathname, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { I18nManager } from 'react-native';
 import { AppText } from './ui/AppText';
 import { Button } from './ui/Button';
-import { colors, spacing } from '@/src/theme/tokens';
+import { colors, fonts, layout, spacing } from '@/src/theme/tokens';
 import { setStoredLocale } from '@/src/utils/localeStorage';
 import type { Locale } from '@/src/types/api';
-import { I18nManager } from 'react-native';
 
 function useLocaleFromPath(): Locale {
   const pathname = usePathname();
@@ -38,65 +38,82 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
   };
 
   return (
-    <View style={[styles.bar, overHero && styles.barOver]}>
-      <Link href={`/${locale}` as `/`} asChild>
-        <Pressable>
-          <AppText
-            variant="title"
-            style={{
-              color: ink,
-              fontSize: 18,
-              letterSpacing: 0.4,
-            }}
-          >
-            {t('brand').toUpperCase()}
-          </AppText>
-        </Pressable>
-      </Link>
+    <View
+      style={[
+        styles.bar,
+        overHero ? styles.barOver : styles.barSolid,
+        Platform.OS === 'web' && overHero
+          ? ({ backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object)
+          : null,
+      ]}
+    >
+      <View style={[styles.inner, isWide && styles.innerWide]}>
+        <Link href={`/${locale}` as `/`} asChild>
+          <Pressable accessibilityRole="link">
+            <AppText
+              variant="title"
+              style={{
+                color: ink,
+                fontSize: 18,
+                letterSpacing: 0.8,
+                fontFamily: fonts.display,
+              }}
+            >
+              {t('brand').toUpperCase()}
+            </AppText>
+          </Pressable>
+        </Link>
 
-      {isWide ? (
-        <View style={styles.links}>
-          <HeaderLink href={`/${locale}/cars`} label={t('nav.browse')} color={ink} />
-          <HeaderLink href={`/${locale}/dealers`} label={t('nav.dealers')} color={ink} />
-          <HeaderLink href={`/${locale}/wanted`} label={t('nav.wanted')} color={ink} />
+        {isWide ? (
+          <View style={styles.links}>
+            <HeaderLink href={`/${locale}/cars`} label={t('nav.browse')} color={ink} />
+            <HeaderLink href={`/${locale}/dealers`} label={t('nav.dealers')} color={ink} />
+            <HeaderLink href={`/${locale}/wanted`} label={t('nav.wanted')} color={ink} />
+          </View>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+
+        <View style={styles.end}>
+          <View style={styles.lang}>
+            <Pressable onPress={() => void switchLocale('en')} accessibilityRole="button">
+              <AppText
+                variant="label"
+                style={{
+                  color: ink,
+                  opacity: locale === 'en' ? 1 : 0.65,
+                  borderBottomWidth: locale === 'en' ? 2 : 0,
+                  borderBottomColor: colors.sand,
+                  paddingBottom: 2,
+                }}
+              >
+                EN
+              </AppText>
+            </Pressable>
+            <AppText variant="label" style={{ color: ink, opacity: 0.4 }}>
+              |
+            </AppText>
+            <Pressable onPress={() => void switchLocale('ar')} accessibilityRole="button">
+              <AppText
+                variant="label"
+                style={{
+                  color: ink,
+                  opacity: locale === 'ar' ? 1 : 0.65,
+                  borderBottomWidth: locale === 'ar' ? 2 : 0,
+                  borderBottomColor: colors.sand,
+                  paddingBottom: 2,
+                }}
+              >
+                عربي
+              </AppText>
+            </Pressable>
+          </View>
+          <Button
+            label={t('nav.sell')}
+            onPress={() => router.push(`/${locale}/sell/details` as `/`)}
+            style={styles.sellBtn}
+          />
         </View>
-      ) : (
-        <View style={{ flex: 1 }} />
-      )}
-
-      <View style={styles.end}>
-        <Pressable onPress={() => void switchLocale('en')} accessibilityRole="button">
-          <AppText
-            variant="label"
-            style={{
-              color: ink,
-              textDecorationLine: locale === 'en' ? 'underline' : 'none',
-              textDecorationColor: colors.sand,
-            }}
-          >
-            EN
-          </AppText>
-        </Pressable>
-        <AppText variant="label" style={{ color: ink }}>
-          |
-        </AppText>
-        <Pressable onPress={() => void switchLocale('ar')} accessibilityRole="button">
-          <AppText
-            variant="label"
-            style={{
-              color: ink,
-              textDecorationLine: locale === 'ar' ? 'underline' : 'none',
-              textDecorationColor: colors.sand,
-            }}
-          >
-            عربي
-          </AppText>
-        </Pressable>
-        <Button
-          label={t('nav.sell')}
-          onPress={() => router.push(`/${locale}/sell/details` as `/`)}
-          style={{ paddingVertical: 8, paddingHorizontal: 16, minHeight: 40 }}
-        />
       </View>
     </View>
   );
@@ -111,10 +128,22 @@ function HeaderLink({
   label: string;
   color: string;
 }) {
+  const pathname = usePathname();
+  const active = pathname?.includes(href.replace(/^\/(en|ar)/, '')) || pathname === href;
+
   return (
     <Link href={href as `/`} asChild>
       <Pressable>
-        <AppText variant="label" style={{ color }}>
+        <AppText
+          variant="label"
+          style={{
+            color,
+            opacity: active ? 1 : 0.78,
+            borderBottomWidth: active ? 2 : 0,
+            borderBottomColor: colors.sand,
+            paddingBottom: 2,
+          }}
+        >
           {label}
         </AppText>
       </Pressable>
@@ -124,23 +153,35 @@ function HeaderLink({
 
 const styles = StyleSheet.create({
   bar: {
-    height: 64,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.mist,
+    height: layout.navHeight,
+    zIndex: 20,
+  },
+  barSolid: {
+    backgroundColor: colors.paper,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
   barOver: {
-    backgroundColor: 'transparent',
-    borderBottomWidth: 0,
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    zIndex: 10,
+    backgroundColor: 'rgba(11,18,21,0.28)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(247,250,251,0.12)',
+  },
+  inner: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  innerWide: {
+    maxWidth: layout.max,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
   },
   links: {
     flex: 1,
@@ -151,6 +192,16 @@ const styles = StyleSheet.create({
   end: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.md,
+  },
+  lang: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
+  },
+  sellBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    minHeight: 40,
   },
 });

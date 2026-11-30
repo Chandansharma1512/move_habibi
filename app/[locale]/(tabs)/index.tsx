@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,6 +9,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -15,12 +17,19 @@ import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
-import { VehicleTile } from '@/src/components/VehicleTile';
-import { ErrorState } from '@/src/components/ErrorState';
+import { AtmosphereTile, VehicleTile } from '@/src/components/VehicleTile';
+import { SkeletonTile } from '@/src/components/SkeletonTile';
 import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
 import { listDealers } from '@/src/api/dealers';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+import {
+  colors,
+  heroImageUri,
+  layout,
+  radii,
+  shadows,
+  spacing,
+} from '@/src/theme/tokens';
 import {
   browseQueryString,
   emptyBrowseFilters,
@@ -43,7 +52,7 @@ export default function HomeScreen() {
   useEffect(() => {
     Animated.timing(rise, {
       toValue: 1,
-      duration: 400,
+      duration: 480,
       useNativeDriver: true,
     }).start();
   }, [rise]);
@@ -67,87 +76,126 @@ export default function HomeScreen() {
     router.push(`/${locale}/cars${browseQueryString(state)}` as `/`);
   };
 
+  const featuredList = featured.data?.data ?? [];
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-      <View style={styles.hero}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={[styles.hero, isWide && styles.heroWide]}>
+        <Image
+          source={{ uri: heroImageUri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={400}
+        />
         <LinearGradient
-          colors={['#1A2429', '#0B1215', '#0E3D45']}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
+          colors={['rgba(11,18,21,0.25)', 'rgba(11,18,21,0.55)', 'rgba(11,18,21,0.88)']}
+          locations={[0, 0.45, 1]}
           style={StyleSheet.absoluteFill}
         />
         <LinearGradient
-          colors={['transparent', 'rgba(11,18,21,0.55)']}
+          colors={['transparent', 'rgba(196,165,116,0.14)']}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0 }}
           style={StyleSheet.absoluteFill}
         />
         <SiteHeader overHero />
+
         <View style={[styles.heroContent, isWide && styles.heroContentWide]}>
-          <AppText variant="display" style={styles.brand}>
+          <AppText variant="overline" style={styles.brandEyebrow}>
+            UAE · Private & dealer
+          </AppText>
+          <AppText
+            variant="display"
+            style={[styles.brand, !isWide && { fontSize: 36, lineHeight: 42 }]}
+          >
             {t('brand').toUpperCase()}
           </AppText>
-          <AppText variant="title" style={styles.tagline}>
+          <AppText
+            variant="headline"
+            style={[styles.tagline, !isWide && { fontSize: 26, lineHeight: 32 }]}
+          >
             {t('tagline')}
           </AppText>
           <AppText style={styles.support}>{t('supportLine')}</AppText>
 
           <Animated.View
             style={[
-              styles.searchRow,
-              isWide && styles.searchRowWide,
+              styles.searchShell,
+              shadows.soft,
+              Platform.OS === 'web'
+                ? ({ backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object)
+                : null,
               {
                 opacity: rise,
                 transform: [
                   {
                     translateY: rise.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [8, 0],
+                      outputRange: [10, 0],
                     }),
                   },
                 ],
               },
             ]}
           >
-            <TextInput
-              value={draft.q}
-              onChangeText={(q) => setDraft((d) => ({ ...d, q }))}
-              placeholder={t('home.searchCars')}
-              placeholderTextColor={colors.muted}
-              style={styles.searchInput}
-              accessibilityLabel={t('home.searchCars')}
-              onSubmitEditing={() => goBrowse()}
-            />
             {isWide ? (
-              <>
-                <View style={styles.divider} />
-                <TextInput
+              <View style={styles.searchRowWide}>
+                <SearchField
+                  label={t('home.searchCars')}
+                  value={draft.q}
+                  onChangeText={(q) => setDraft((d) => ({ ...d, q }))}
+                  onSubmit={() => goBrowse()}
+                  flex={1.3}
+                />
+                <View style={styles.vDivider} />
+                <SearchField
+                  label={t('home.emirate')}
                   value={draft.emirate}
                   onChangeText={(emirate) => setDraft((d) => ({ ...d, emirate }))}
-                  placeholder={t('home.emirate')}
-                  placeholderTextColor={colors.muted}
-                  style={styles.searchInput}
-                  accessibilityLabel={t('home.emirate')}
+                  placeholder="Dubai"
+                  flex={1}
                 />
-                <View style={styles.divider} />
-                <TextInput
+                <View style={styles.vDivider} />
+                <SearchField
+                  label={t('home.priceUpTo')}
                   value={draft.price_max}
                   onChangeText={(price_max) => setDraft((d) => ({ ...d, price_max }))}
-                  placeholder={t('home.priceUpTo')}
-                  placeholderTextColor={colors.muted}
                   keyboardType="numeric"
-                  style={styles.searchInput}
-                  accessibilityLabel={t('home.priceUpTo')}
+                  placeholder="AED"
+                  flex={0.9}
                 />
-              </>
-            ) : null}
-            <Button label={t('home.search')} onPress={() => goBrowse()} style={styles.searchBtn} />
+                <Button
+                  label={t('home.search')}
+                  onPress={() => goBrowse()}
+                  style={styles.searchBtn}
+                />
+              </View>
+            ) : (
+              <View style={styles.searchRowMobile}>
+                <TextInput
+                  value={draft.q}
+                  onChangeText={(q) => setDraft((d) => ({ ...d, q }))}
+                  placeholder={t('home.searchCars')}
+                  placeholderTextColor={colors.muted}
+                  style={styles.searchInputMobile}
+                  onSubmitEditing={() => goBrowse()}
+                  accessibilityLabel={t('home.searchCars')}
+                />
+                <Button label={t('home.search')} onPress={() => goBrowse()} />
+              </View>
+            )}
           </Animated.View>
 
           {!isWide ? (
             <Pressable
               onPress={() => setShowMobileFilters((v) => !v)}
-              style={{ marginTop: spacing.sm }}
+              style={styles.heroLink}
             >
-              <AppText style={{ color: colors.sand }}>
+              <AppText style={styles.sandLink}>
                 {showMobileFilters ? t('home.closeFilters') : t('home.openFilters')}
               </AppText>
             </Pressable>
@@ -155,9 +203,9 @@ export default function HomeScreen() {
 
           <Pressable
             onPress={() => router.push(`/${locale}/sell/details` as `/`)}
-            style={{ marginTop: spacing.md }}
+            style={styles.heroLink}
           >
-            <AppText style={{ color: colors.sand }}>
+            <AppText style={styles.sandLink}>
               {t('home.sellYourCar')} →
             </AppText>
           </Pressable>
@@ -180,7 +228,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && styles.sectionWide]}>
         <View style={styles.sectionHead}>
           <AppText variant="title">{t('home.justListed')}</AppText>
           <Pressable onPress={() => router.push(`/${locale}/cars` as `/`)}>
@@ -189,22 +237,55 @@ export default function HomeScreen() {
             </AppText>
           </Pressable>
         </View>
-        {featured.isError ? (
-          <ErrorState error={featured.error} onRetry={() => void featured.refetch()} />
+
+        {featured.isLoading ? (
+          <View style={styles.grid}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
+                <SkeletonTile />
+              </View>
+            ))}
+          </View>
+        ) : featured.isError || featuredList.length === 0 ? (
+          <View style={{ gap: spacing.md }}>
+            <AppText muted>
+              {featured.isError ? t('common.apiUnavailable') : t('home.featuredEmpty')}
+            </AppText>
+            {featured.isError ? (
+              <Button
+                label={t('common.retry')}
+                variant="secondary"
+                onPress={() => void featured.refetch()}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            ) : null}
+            <View style={styles.grid}>
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
+                  <AtmosphereTile
+                    index={i}
+                    label={t('home.viewAllCars')}
+                    onPress={() => router.push(`/${locale}/cars` as `/`)}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
         ) : (
           <View style={styles.grid}>
-            {(featured.data?.data ?? []).map((v, index) => (
+            {featuredList.map((v, index) => (
               <Animated.View
                 key={v.id}
                 style={[
                   styles.gridItem,
+                  isWide && styles.gridItemWide,
                   {
                     opacity: rise,
                     transform: [
                       {
                         translateY: rise.interpolate({
                           inputRange: [0, 1],
-                          outputRange: [12 + index * 4, 0],
+                          outputRange: [14 + index * 3, 0],
                         }),
                       },
                     ],
@@ -213,18 +294,16 @@ export default function HomeScreen() {
               >
                 <VehicleTile
                   vehicle={v}
+                  placeholderIndex={index}
                   onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
                 />
               </Animated.View>
             ))}
-            {!featured.isLoading && (featured.data?.data?.length ?? 0) === 0 ? (
-              <AppText muted>{t('home.featuredEmpty')}</AppText>
-            ) : null}
           </View>
         )}
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && styles.sectionWide]}>
         <View style={styles.sectionHead}>
           <AppText variant="title">{t('home.fromDealers')}</AppText>
           <Pressable onPress={() => router.push(`/${locale}/dealers` as `/`)}>
@@ -233,8 +312,31 @@ export default function HomeScreen() {
             </AppText>
           </Pressable>
         </View>
-        {dealers.isError ? (
-          <ErrorState error={dealers.error} onRetry={() => void dealers.refetch()} />
+        {dealers.isLoading ? (
+          <View style={styles.grid}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
+                <SkeletonTile />
+              </View>
+            ))}
+          </View>
+        ) : dealers.isError || (dealers.data?.data?.length ?? 0) === 0 ? (
+          <View style={{ gap: spacing.md }}>
+            <AppText muted>
+              {dealers.isError ? t('common.apiUnavailable') : t('dealers.empty')}
+            </AppText>
+            <View style={styles.grid}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
+                  <AtmosphereTile
+                    index={i + 1}
+                    label={t('home.allDealers')}
+                    onPress={() => router.push(`/${locale}/dealers` as `/`)}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
         ) : (
           <>
             <View style={styles.dealerRow}>
@@ -244,26 +346,34 @@ export default function HomeScreen() {
                   onPress={() =>
                     router.push(`/${locale}/dealers/${d.slug || d.id}` as `/`)
                   }
-                  style={styles.dealerChip}
+                  style={({ pressed }) => [
+                    styles.dealerChip,
+                    pressed && styles.dealerChipHover,
+                  ]}
                 >
-                  <AppText variant="label">{d.business_name}</AppText>
-                  <AppText variant="caption">
-                    {[d.emirate, d.verified ? t('dealers.verified') : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </AppText>
+                  <View style={styles.dealerMark}>
+                    <AppText variant="label" style={{ color: colors.sand }}>
+                      {(d.business_name || '?').slice(0, 1).toUpperCase()}
+                    </AppText>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="label">{d.business_name}</AppText>
+                    <AppText variant="caption">
+                      {[d.emirate, d.verified ? t('dealers.verified') : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </AppText>
+                  </View>
                 </Pressable>
               ))}
-              {!dealers.isLoading && (dealers.data?.data?.length ?? 0) === 0 ? (
-                <AppText muted>{t('dealers.empty')}</AppText>
-              ) : null}
             </View>
             {(dealerCars.data?.data?.length ?? 0) > 0 ? (
               <View style={[styles.grid, { marginTop: spacing.md }]}>
-                {dealerCars.data!.data.map((v) => (
-                  <View key={v.id} style={styles.gridItem}>
+                {dealerCars.data!.data.map((v, i) => (
+                  <View key={v.id} style={[styles.gridItem, isWide && styles.gridItemWide]}>
                     <VehicleTile
                       vehicle={v}
+                      placeholderIndex={i}
                       onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
                     />
                   </View>
@@ -275,21 +385,37 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.sellStrip}>
-        <View style={styles.sellRule} />
-        <AppText variant="title" style={{ color: colors.paper }}>
-          {t('home.sellStripTitle')}
-        </AppText>
-        <AppText style={{ color: 'rgba(247,250,251,0.85)' }}>
-          {t('home.sellStripBody')}
-        </AppText>
-        <Button
-          label={t('home.start')}
-          onPress={() => router.push(`/${locale}/sell/details` as `/`)}
-          style={{ alignSelf: 'flex-start', marginTop: spacing.sm }}
-        />
+        <View style={[styles.sellInner, isWide && styles.sectionWide]}>
+          <View style={styles.sellRule} />
+          <View style={[styles.sellCopy, isWide && { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+            <View style={{ flex: 1, gap: spacing.sm, maxWidth: 560 }}>
+              <AppText variant="title" style={{ color: colors.paper, fontSize: 28 }}>
+                {t('home.sellStripTitle')}
+              </AppText>
+              <AppText style={{ color: 'rgba(247,250,251,0.85)', fontSize: 17 }}>
+                {t('home.sellStripBody')}
+              </AppText>
+            </View>
+            <Button
+              label={t('home.start')}
+              variant="sand"
+              onPress={() => router.push(`/${locale}/sell/details` as `/`)}
+              style={{ alignSelf: isWide ? 'center' : 'flex-start', marginTop: isWide ? 0 : spacing.md }}
+            />
+          </View>
+        </View>
       </View>
 
-      <View style={styles.footer}>
+      <View style={[styles.trust, isWide && styles.sectionWide]}>
+        <AppText variant="overline" style={{ color: colors.sandDeep }}>
+          Built for the UAE
+        </AppText>
+        <AppText muted>
+          Private sellers · Verified dealers · EN / عربي · AED transparent pricing
+        </AppText>
+      </View>
+
+      <View style={[styles.footer, isWide && styles.sectionWide]}>
         {[
           ['about', t('nav.about')],
           ['contact', t('nav.contact')],
@@ -298,7 +424,9 @@ export default function HomeScreen() {
           ['privacy', t('nav.privacy')],
         ].map(([slug, label]) => (
           <Pressable key={slug} onPress={() => router.push(`/${locale}/${slug}` as `/`)}>
-            <AppText variant="caption">{label}</AppText>
+            <AppText variant="caption" style={{ color: colors.ink }}>
+              {label}
+            </AppText>
           </Pressable>
         ))}
       </View>
@@ -306,48 +434,134 @@ export default function HomeScreen() {
   );
 }
 
+function SearchField({
+  label,
+  value,
+  onChangeText,
+  onSubmit,
+  placeholder,
+  keyboardType,
+  flex,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  onSubmit?: () => void;
+  placeholder?: string;
+  keyboardType?: 'numeric';
+  flex?: number;
+}) {
+  return (
+    <View style={[styles.field, { flex: flex ?? 1 }]}>
+      <AppText variant="overline">{label}</AppText>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        style={styles.fieldInput}
+        onSubmitEditing={onSubmit}
+        keyboardType={keyboardType}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   hero: {
-    minHeight: 520,
-    paddingTop: 64,
-    paddingBottom: spacing.xl,
+    minHeight: 560,
+    paddingTop: layout.navHeight,
+    paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
   },
-  heroContent: { maxWidth: 720, gap: spacing.sm, marginTop: spacing.lg },
-  heroContentWide: { marginHorizontal: spacing.xl, maxWidth: 900 },
-  brand: { color: colors.paper, fontSize: 44, letterSpacing: 0.6 },
-  tagline: { color: colors.paper, fontSize: 28 },
-  support: { color: 'rgba(247,250,251,0.85)', maxWidth: 480 },
-  searchRow: {
+  heroWide: {
+    minHeight: 640,
+    paddingHorizontal: spacing.lg,
+  },
+  heroContent: {
+    maxWidth: 720,
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  heroContentWide: {
+    maxWidth: layout.max,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  brandEyebrow: {
+    color: colors.sand,
+    marginBottom: 4,
+  },
+  brand: {
+    color: colors.paper,
+    letterSpacing: 1,
+  },
+  tagline: {
+    color: colors.paper,
+    opacity: 0.96,
+  },
+  support: {
+    color: 'rgba(247,250,251,0.82)',
+    maxWidth: 480,
+    marginBottom: spacing.sm,
+  },
+  searchShell: {
     marginTop: spacing.md,
     backgroundColor: colors.heroSearchBg,
     borderRadius: radii.sm,
-    padding: spacing.sm,
-    gap: spacing.sm,
+    overflow: 'hidden',
   },
   searchRowWide: {
     flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    paddingVertical: 4,
-    paddingHorizontal: spacing.sm,
+    alignItems: 'stretch',
+    minHeight: 64,
   },
-  searchInput: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: spacing.sm,
+  searchRowMobile: {
+    padding: spacing.sm,
+    gap: spacing.sm,
+  },
+  searchInputMobile: {
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
     color: colors.ink,
     fontSize: 16,
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
   },
-  divider: {
+  field: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    justifyContent: 'center',
+  },
+  fieldInput: {
+    color: colors.ink,
+    fontSize: 15,
+    paddingVertical: 2,
+    outlineStyle: 'none',
+  } as object,
+  vDivider: {
     width: 1,
-    alignSelf: 'stretch',
     backgroundColor: colors.line,
+    marginVertical: 10,
   },
   searchBtn: {
-    minHeight: 44,
+    alignSelf: 'stretch',
+    borderRadius: 0,
+    paddingHorizontal: 28,
+    minWidth: 120,
+  },
+  heroLink: {
+    marginTop: spacing.md,
+    alignSelf: 'flex-start',
+  },
+  sandLink: {
+    color: colors.sand,
+    fontSize: 16,
   },
   mobileFilterSheet: {
     marginHorizontal: spacing.md,
@@ -358,55 +572,101 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.line,
+    ...shadows.lift,
   },
   section: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xl,
-    gap: spacing.md,
+    paddingVertical: spacing.section,
+    gap: spacing.lg,
+  },
+  sectionWide: {
+    maxWidth: layout.max,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
   },
   sectionHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'baseline',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   gridItem: {
     width: '47%',
-    minWidth: 160,
-    maxWidth: 280,
+    minWidth: 150,
+    maxWidth: 320,
+  },
+  gridItemWide: {
+    width: '22%',
+    minWidth: 200,
+    maxWidth: 260,
+    flexGrow: 1,
   },
   dealerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   dealerChip: {
-    paddingVertical: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-    minWidth: 140,
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
+    minWidth: 200,
+    flexGrow: 1,
+    maxWidth: 320,
+  },
+  dealerChipHover: {
+    borderColor: colors.sand,
+  },
+  dealerMark: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.sm,
+    backgroundColor: colors.inkSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sellStrip: {
     backgroundColor: colors.inkSoft,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    gap: spacing.sm,
+    borderTopWidth: 2,
+    borderTopColor: colors.sand,
+    paddingVertical: spacing.section,
+    paddingHorizontal: spacing.md,
+  },
+  sellInner: {
+    gap: spacing.md,
   },
   sellRule: {
     height: 2,
-    width: 48,
+    width: 56,
     backgroundColor: colors.sand,
-    marginBottom: spacing.sm,
+  },
+  sellCopy: {
+    gap: spacing.md,
+  },
+  trust: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xl,
+    gap: spacing.sm,
   },
   footer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
-    padding: spacing.lg,
+    gap: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xxl,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    paddingTop: spacing.lg,
   },
 });

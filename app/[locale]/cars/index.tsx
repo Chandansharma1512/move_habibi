@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -15,6 +14,7 @@ import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { VehicleTile } from '@/src/components/VehicleTile';
+import { SkeletonTile } from '@/src/components/SkeletonTile';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
 import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
@@ -187,7 +187,13 @@ export default function BrowseScreen() {
           ) : null}
 
           {query.isLoading ? (
-            <ActivityIndicator color={colors.tealInk} />
+            <View style={styles.grid}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <View key={i} style={styles.gridItem}>
+                  <SkeletonTile />
+                </View>
+              ))}
+            </View>
           ) : query.isError ? (
             <ErrorState error={query.error} onRetry={() => void query.refetch()} />
           ) : vehicles.length === 0 ? (
@@ -198,10 +204,11 @@ export default function BrowseScreen() {
             />
           ) : (
             <View style={styles.grid}>
-              {vehicles.map((v) => (
+              {vehicles.map((v, i) => (
                 <View key={v.id} style={styles.gridItem}>
                   <VehicleTile
                     vehicle={v}
+                    placeholderIndex={i}
                     onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
                   />
                 </View>
@@ -287,8 +294,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   sortOptionActive: { backgroundColor: colors.mist },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  gridItem: { width: '47%', minWidth: 150, maxWidth: 300 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
+  gridItem: { width: '47%', minWidth: 150, maxWidth: 320, flexGrow: 1 },
   sheet: { flex: 1, backgroundColor: colors.mist, paddingTop: spacing.xl },
   sheetHeader: {
     flexDirection: 'row',
