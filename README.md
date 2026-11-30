@@ -15,10 +15,13 @@ Single Expo (React Native) codebase for **web + iOS + Android**, consuming the e
 
 ## Prerequisites
 
-- Node.js 20+ (22 recommended)
-- npm
-- For iOS: macOS + Xcode (or Expo Go)
-- For Android: Android Studio / emulator (or Expo Go)
+- **Node.js ≥ 22.13** (Expo SDK 58). Declared in `package.json` `engines` and `.nvmrc` (`22`).
+- npm (ships with Node)
+- For iOS: **macOS** + Xcode (or Expo Go / a development build). Local iOS simulator work is Mac-only.
+- For Android: Android Studio / emulator (or Expo Go / a development build)
+- Web: any platform with Node ≥ 22.13 (`npm run web`)
+
+If `node -v` is below 22.13, upgrade before `npm install` / `npx expo start` — older Node often fails Metro or Expo CLI on SDK 58. On Mac with nvm: `nvm install` (reads `.nvmrc`) then `nvm use`.
 
 ## Environment
 
@@ -31,6 +34,7 @@ cp .env.example .env
 | Variable | Description | Default |
 |---|---|---|
 | `EXPO_PUBLIC_API_URL` | API base URL (no trailing slash) | `https://poised-hotpink-octopus-82.hostingersite.com/api/v1` |
+| `EXPO_PUBLIC_SITE_URL` | Public web origin for canonical / hreflang / Open Graph (no trailing slash) | Browser `origin` on web; unset on native |
 
 Never put API docs Basic-auth credentials in the app or git.
 
@@ -111,6 +115,10 @@ src/utils/           # Formatters + browse filter helpers
 
 Private flow: **Details → Photos (4–15, watermark server-side) → Preview → Payment (AED 59 / 30 days, mock complete) → Success**. Draft id persists in AsyncStorage so sellers can resume from My Listings. Dealer `listing_type` branches payment to subscription when endpoints respond.
 
+## Web SEO notes
+
+The app ships as a web SPA (`app.json` → `web.output: "single"`). Route screens set document title, description, Open Graph, and `hreflang` (`en` / `ar`) via `expo-router/head` (`SeoHead`). Set `EXPO_PUBLIC_SITE_URL` in production so canonical and alternate links are absolute. Full static prerender / sitemap can land when the web host switches off SPA mode.
+
 ## Out of scope (later phases)
 
-Admin dashboard, real payment gateway, final branding assets, dealer entitlement matrix, Wanted business rules (interim placeholders in UI).
+Real payment gateway, final branding assets, dealer entitlement matrix, Wanted business rules (interim placeholders in UI).

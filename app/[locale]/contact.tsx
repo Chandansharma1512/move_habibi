@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '@/src/components/layout/Screen';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -6,12 +7,15 @@ import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
+import { SeoHead } from '@/src/components/SeoHead';
 import { submitContact } from '@/src/api/cms';
-import { ApiClientError } from '@/src/types/api';
+import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors } from '@/src/theme/tokens';
 
 export default function ContactScreen() {
   const { t } = useTranslation();
+  const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
+  const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -22,6 +26,12 @@ export default function ContactScreen() {
 
   return (
     <Screen narrow>
+      <SeoHead
+        title={t('cms.contact')}
+        description={t('supportLine')}
+        path={`/${locale}/contact`}
+        locale={locale}
+      />
       <PageHeader
         title={t('cms.contact')}
         subtitle="We’ll get back to you shortly."
