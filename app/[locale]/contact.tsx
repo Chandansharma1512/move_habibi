@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
 import { submitContact } from '@/src/api/cms';
 import { ApiClientError } from '@/src/types/api';
-import { colors, spacing } from '@/src/theme/tokens';
+import { colors } from '@/src/theme/tokens';
 
 export default function ContactScreen() {
   const { t } = useTranslation();
@@ -20,10 +21,13 @@ export default function ContactScreen() {
   const [loading, setLoading] = useState(false);
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('cms.contact')}</AppText>
+    <Screen narrow>
+      <PageHeader
+        title={t('cms.contact')}
+        subtitle="We’ll get back to you shortly."
+        eyebrow={t('brand')}
+      />
+      <Surface elevated>
         <TextField label={t('cms.name')} value={name} onChangeText={setName} />
         <TextField
           label={t('auth.email')}
@@ -64,12 +68,7 @@ export default function ContactScreen() {
             })();
           }}
         />
-      </ScrollView>
-    </View>
+      </Surface>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.lg, gap: spacing.md, maxWidth: 560 },
-});

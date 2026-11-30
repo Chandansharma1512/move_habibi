@@ -1,8 +1,10 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { ErrorState } from '@/src/components/ErrorState';
 import { listFaqs } from '@/src/api/cms';
@@ -14,43 +16,33 @@ export default function FaqsScreen() {
   const query = useQuery({ queryKey: ['faqs'], queryFn: listFaqs });
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('cms.faqs')}</AppText>
-        {query.isLoading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : query.isError ? (
-          <>
-            <AppText muted>{t('cms.stub')}</AppText>
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </>
-        ) : (query.data?.length ?? 0) === 0 ? (
+    <Screen>
+      <PageHeader title={t('cms.faqs')} eyebrow={t('brand')} />
+      {query.isLoading ? (
+        <ActivityIndicator color={colors.tealInk} />
+      ) : query.isError ? (
+        <Surface>
           <AppText muted>{t('cms.stub')}</AppText>
-        ) : (
-          query.data!.map((faq) => (
-            <View key={faq.id} style={styles.item}>
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        </Surface>
+      ) : (query.data?.length ?? 0) === 0 ? (
+        <Surface>
+          <AppText muted>{t('cms.stub')}</AppText>
+        </Surface>
+      ) : (
+        <View style={{ gap: spacing.md }}>
+          {query.data!.map((faq) => (
+            <Surface key={faq.id} elevated>
               <AppText variant="label">
                 {isAr ? faq.question_ar || faq.question : faq.question}
               </AppText>
-              <AppText muted>
+              <AppText muted style={{ lineHeight: 22 }}>
                 {isAr ? faq.answer_ar || faq.answer : faq.answer}
               </AppText>
-            </View>
-          ))
-        )}
-      </ScrollView>
-    </View>
+            </Surface>
+          ))}
+        </View>
+      )}
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.lg, gap: spacing.md },
-  item: {
-    gap: spacing.xs,
-    paddingBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-});

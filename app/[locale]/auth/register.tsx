@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { Surface } from '@/src/components/layout/Surface';
+import { SegmentedControl } from '@/src/components/layout/SegmentedControl';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
@@ -26,10 +29,21 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('auth.registerTitle')}</AppText>
+    <Screen narrow contentStyle={styles.content}>
+      <View style={styles.heroBand}>
+        <LinearGradient
+          colors={[colors.ink, colors.inkSoft]}
+          style={StyleSheet.absoluteFill}
+        />
+        <AppText variant="overline" style={{ color: colors.sand }}>
+          {t('brand').toUpperCase()}
+        </AppText>
+        <AppText variant="headline" style={{ color: colors.paper }}>
+          {t('auth.registerTitle')}
+        </AppText>
+      </View>
+
+      <Surface elevated>
         <TextField label={t('auth.firstName')} value={firstName} onChangeText={setFirstName} />
         <TextField label={t('auth.lastName')} value={lastName} onChangeText={setLastName} />
         <TextField
@@ -44,25 +58,21 @@ export default function RegisterScreen() {
           value={password}
           onChangeText={setPassword}
           secureTextEntry
+          hint="Min 8 characters"
         />
         <TextField label={t('auth.phone')} value={phone} onChangeText={setPhone} />
-        <AppText variant="label">{t('auth.role')}</AppText>
-        <View style={styles.roles}>
-          {(['buyer', 'seller', 'dealer'] as const).map((r) => (
-            <Pressable
-              key={r}
-              onPress={() => setRole(r)}
-              style={[styles.role, role === r && styles.roleActive]}
-            >
-              <AppText
-                variant="label"
-                style={{ color: role === r ? colors.paper : colors.ink }}
-              >
-                {t(`auth.${r}`)}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
+        <AppText variant="overline" style={{ color: colors.sandDeep }}>
+          {t('auth.role')}
+        </AppText>
+        <SegmentedControl
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: 'buyer', label: t('auth.buyer') },
+            { value: 'seller', label: t('auth.seller') },
+            { value: 'dealer', label: t('auth.dealer') },
+          ]}
+        />
         {error ? <AppText style={{ color: colors.danger }}>{error}</AppText> : null}
         <Button
           label={t('auth.submitRegister')}
@@ -93,28 +103,23 @@ export default function RegisterScreen() {
           }}
         />
         <Link href={`/${locale}/auth/login` as `/`}>
-          <AppText style={{ color: colors.sandDeep }}>
+          <AppText style={{ color: colors.sandDeep, textAlign: 'center' }}>
             {t('auth.haveAccount')} {t('nav.login')}
           </AppText>
         </Link>
-      </ScrollView>
-    </View>
+      </Surface>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.lg, gap: spacing.md, maxWidth: 480 },
-  roles: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  role: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 4,
-  },
-  roleActive: {
-    backgroundColor: colors.tealInk,
-    borderColor: colors.tealInk,
+  content: { gap: spacing.lg },
+  heroBand: {
+    borderRadius: 8,
+    overflow: 'hidden',
+    padding: spacing.xl,
+    gap: spacing.sm,
+    minHeight: 130,
+    justifyContent: 'flex-end',
   },
 });

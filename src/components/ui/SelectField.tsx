@@ -39,7 +39,7 @@ export function SelectField({
   return (
     <View style={styles.wrap}>
       {label ? (
-        <AppText variant="label" style={styles.label}>
+        <AppText variant="overline" style={[styles.label, { color: colors.sandDeep }]}>
           {label}
         </AppText>
       ) : null}

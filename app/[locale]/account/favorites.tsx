@@ -1,9 +1,11 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { VehicleTile } from '@/src/components/VehicleTile';
@@ -28,49 +30,48 @@ export default function FavoritesScreen() {
   });
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('favorites.title')}</AppText>
-        <AppText muted>{t('account.favorites')}</AppText>
-        {!user ? (
-          <>
-            <AppText muted>{t('account.guest')}</AppText>
-            <Button
-              label={t('nav.login')}
-              onPress={() => router.push(`/${locale}/auth/login` as `/`)}
-            />
-          </>
-        ) : query.isLoading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : query.isError ? (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : (query.data?.length ?? 0) === 0 ? (
-          <EmptyState
-            message={t('favorites.empty')}
-            actionLabel={t('nav.browse')}
-            onAction={() => router.push(`/${locale}/cars` as `/`)}
+    <Screen>
+      <PageHeader
+        title={t('favorites.title')}
+        subtitle={t('account.favorites')}
+        eyebrow={t('brand')}
+      />
+      {!user ? (
+        <Surface elevated>
+          <AppText muted>{t('account.guest')}</AppText>
+          <Button
+            label={t('nav.login')}
+            onPress={() => router.push(`/${locale}/auth/login` as `/`)}
           />
-        ) : (
-          <View style={styles.grid}>
-            {query.data!.map((v) => (
-              <View key={v.id} style={styles.item}>
-                <VehicleTile
-                  vehicle={v}
-                  onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
-                />
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
-    </View>
+        </Surface>
+      ) : query.isLoading ? (
+        <ActivityIndicator color={colors.tealInk} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : (query.data?.length ?? 0) === 0 ? (
+        <EmptyState
+          message={t('favorites.empty')}
+          actionLabel={t('nav.browse')}
+          onAction={() => router.push(`/${locale}/cars` as `/`)}
+        />
+      ) : (
+        <View style={styles.grid}>
+          {query.data!.map((v, i) => (
+            <View key={v.id} style={styles.item}>
+              <VehicleTile
+                vehicle={v}
+                placeholderIndex={i}
+                onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  item: { width: '47%', minWidth: 150 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
+  item: { width: '47%', minWidth: 150, maxWidth: 300, flexGrow: 1 },
 });

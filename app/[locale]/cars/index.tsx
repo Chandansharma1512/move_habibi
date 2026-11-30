@@ -11,6 +11,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { SegmentedControl } from '@/src/components/layout/SegmentedControl';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { VehicleTile } from '@/src/components/VehicleTile';
@@ -19,7 +21,7 @@ import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
 import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+import { colors, layout, radii, spacing } from '@/src/theme/tokens';
 import {
   SORT_OPTIONS,
   browseQueryString,
@@ -113,24 +115,23 @@ export default function BrowseScreen() {
           style={styles.results}
           contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl }}
         >
-          <AppText variant="title">{t('browse.title')}</AppText>
+          <PageHeader
+            title={t('browse.title')}
+            eyebrow={t('brand')}
+            subtitle={
+              total != null ? `${total} ${t('browse.results')}` : undefined
+            }
+          />
 
-          <View style={styles.segments}>
-            {(['all', 'private', 'dealer'] as const).map((key) => (
-              <Pressable
-                key={key}
-                onPress={() => setListingType(key)}
-                style={[styles.segment, applied.listing_type === key && styles.segmentActive]}
-              >
-                <AppText
-                  variant="label"
-                  style={{ color: applied.listing_type === key ? colors.paper : colors.ink }}
-                >
-                  {t(`browse.${key}`)}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
+          <SegmentedControl
+            value={applied.listing_type}
+            onChange={setListingType}
+            options={[
+              { value: 'all', label: t('browse.all') },
+              { value: 'private', label: t('browse.private') },
+              { value: 'dealer', label: t('browse.dealer') },
+            ]}
+          />
 
           {!isWide ? (
             <View style={styles.mobileActions}>
@@ -255,25 +256,13 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   bodyWide: { flexDirection: 'row' },
   filtersCol: {
-    width: 280,
+    width: 300,
     padding: spacing.md,
     borderEndWidth: StyleSheet.hairlineWidth,
     borderEndColor: colors.line,
     backgroundColor: colors.paper,
   },
-  results: { flex: 1 },
-  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  segment: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radii.sm,
-  },
-  segmentActive: {
-    backgroundColor: colors.tealInk,
-    borderColor: colors.tealInk,
-  },
+  results: { flex: 1, maxWidth: layout.max },
   mobileActions: { flexDirection: 'row', gap: spacing.sm },
   metaRow: {
     flexDirection: 'row',
@@ -284,7 +273,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     overflow: 'hidden',
   },
   sortOption: {

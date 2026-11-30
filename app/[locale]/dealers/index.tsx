@@ -1,23 +1,19 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
 import { listDealers } from '@/src/api/dealers';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+import { colors, radii, shadows, spacing } from '@/src/theme/tokens';
 import type { Locale } from '@/src/types/api';
 
 export default function DealersScreen() {
@@ -44,10 +40,14 @@ export default function DealersScreen() {
   const dealers = query.data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('dealers.title')}</AppText>
+    <Screen>
+      <PageHeader
+        title={t('dealers.title')}
+        subtitle={t('dealers.packagesPlaceholder')}
+        eyebrow="Directory"
+      />
+
+      <Surface elevated>
         <TextField
           label={t('dealers.search')}
           value={q}
@@ -55,20 +55,18 @@ export default function DealersScreen() {
           onSubmitEditing={() => setAppliedQ(q.trim())}
           returnKeyType="search"
         />
-        <Button
-          label={t('home.search')}
-          variant="secondary"
-          onPress={() => setAppliedQ(q.trim())}
-        />
+        <Button label={t('home.search')} onPress={() => setAppliedQ(q.trim())} />
+      </Surface>
 
-        {query.isLoading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : query.isError ? (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : dealers.length === 0 ? (
-          <EmptyState message={t('dealers.empty')} />
-        ) : (
-          dealers.map((d) => {
+      {query.isLoading ? (
+        <ActivityIndicator color={colors.tealInk} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : dealers.length === 0 ? (
+        <EmptyState message={t('dealers.empty')} />
+      ) : (
+        <View style={styles.grid}>
+          {dealers.map((d) => {
             const name =
               i18n.language === 'ar' && d.business_name_ar
                 ? d.business_name_ar
@@ -76,7 +74,7 @@ export default function DealersScreen() {
             return (
               <Pressable
                 key={d.id}
-                style={styles.row}
+                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
                 onPress={() =>
                   router.push(`/${locale}/dealers/${d.slug || d.id}` as `/`)
                 }
@@ -84,55 +82,65 @@ export default function DealersScreen() {
                 {d.logo_url ? (
                   <Image source={{ uri: d.logo_url }} style={styles.logo} contentFit="contain" />
                 ) : (
-                  <View style={[styles.logo, styles.logoPlaceholder]} />
+                  <View style={[styles.logo, styles.logoPlaceholder]}>
+                    <AppText variant="title" style={{ color: colors.sand }}>
+                      {(name || '?').slice(0, 1).toUpperCase()}
+                    </AppText>
+                  </View>
                 )}
-                <View style={styles.meta}>
-                  <AppText variant="label">{name}</AppText>
-                  <AppText variant="caption">
-                    {[
-                      d.emirate,
-                      d.city,
-                      d.verified ? t('dealers.verified') : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </AppText>
-                </View>
+                <AppText variant="label" numberOfLines={2}>
+                  {name}
+                </AppText>
+                <AppText variant="caption">
+                  {[d.emirate, d.city, d.verified ? t('dealers.verified') : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </AppText>
               </Pressable>
             );
-          })
-        )}
+          })}
+        </View>
+      )}
 
-        {query.hasNextPage ? (
-          <Button
-            label={t('dealers.loadMore')}
-            variant="secondary"
-            loading={query.isFetchingNextPage}
-            onPress={() => void query.fetchNextPage()}
-          />
-        ) : null}
-      </ScrollView>
-    </View>
+      {query.hasNextPage ? (
+        <Button
+          label={t('dealers.loadMore')}
+          variant="secondary"
+          loading={query.isFetchingNextPage}
+          onPress={() => void query.fetchNextPage()}
+        />
+      ) : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing.xxl },
-  row: {
+  grid: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
   },
+  card: {
+    width: '47%',
+    minWidth: 150,
+    maxWidth: 280,
+    flexGrow: 1,
+    backgroundColor: colors.paper,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: spacing.md,
+    gap: spacing.sm,
+    ...shadows.lift,
+  },
+  cardPressed: { borderColor: colors.sand },
   logo: {
     width: 56,
     height: 56,
     borderRadius: radii.sm,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.mist,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  logoPlaceholder: { backgroundColor: colors.line },
-  meta: { flex: 1, gap: 4 },
+  logoPlaceholder: { backgroundColor: colors.inkSoft },
 });

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
@@ -22,22 +24,37 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('auth.loginTitle')}</AppText>
+    <Screen narrow contentStyle={styles.content}>
+      <View style={styles.heroBand}>
+        <LinearGradient
+          colors={[colors.inkSoft, colors.tealInk]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <AppText variant="overline" style={{ color: colors.sand }}>
+          {t('brand').toUpperCase()}
+        </AppText>
+        <AppText variant="headline" style={{ color: colors.paper }}>
+          {t('auth.loginTitle')}
+        </AppText>
+      </View>
+
+      <Surface elevated>
         <TextField
           label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           keyboardType="email-address"
+          autoComplete="email"
         />
         <TextField
           label={t('auth.password')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
+          autoComplete="password"
         />
         {error ? <AppText style={{ color: colors.danger }}>{error}</AppText> : null}
         <Button
@@ -61,16 +78,23 @@ export default function LoginScreen() {
           }}
         />
         <Link href={`/${locale}/auth/register` as `/`}>
-          <AppText style={{ color: colors.sandDeep }}>
+          <AppText style={{ color: colors.sandDeep, textAlign: 'center' }}>
             {t('auth.noAccount')} {t('nav.register')}
           </AppText>
         </Link>
-      </ScrollView>
-    </View>
+      </Surface>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.lg, gap: spacing.md, maxWidth: 480 },
+  content: { gap: spacing.lg, paddingTop: spacing.md },
+  heroBand: {
+    borderRadius: 8,
+    overflow: 'hidden',
+    padding: spacing.xl,
+    gap: spacing.sm,
+    minHeight: 140,
+    justifyContent: 'flex-end',
+  },
 });
