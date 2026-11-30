@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,137 +9,122 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
-import { TextField } from '@/src/components/ui/TextField';
 import { VehicleTile } from '@/src/components/VehicleTile';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
+import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
-import { colors, emirateOptions, spacing } from '@/src/theme/tokens';
-import type { ListingType, Locale, VehicleSort } from '@/src/types/api';
+import { colors, radii, spacing } from '@/src/theme/tokens';
+import {
+  SORT_OPTIONS,
+  browseQueryString,
+  emptyBrowseFilters,
+  filtersFromParams,
+  toVehicleFilters,
+  type BrowseFilterState,
+} from '@/src/utils/vehicleFilters';
+import type { Locale, VehicleSort } from '@/src/types/api';
 
 export default function BrowseScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
-  const params = useLocalSearchParams<{
-    locale: string;
-    q?: string;
-    emirate?: string;
-    price_max?: string;
-    listing_type?: string;
-    sort?: string;
-  }>();
+  const params = useLocalSearchParams();
   const locale = (params.locale === 'ar' ? 'ar' : 'en') as Locale;
 
-  const [listingType, setListingType] = useState<ListingType | 'all'>(
-    params.listing_type === 'private' || params.listing_type === 'dealer'
-      ? params.listing_type
-      : 'all',
-  );
-  const [sort, setSort] = useState<VehicleSort>(
-    (params.sort as VehicleSort) || 'newest',
-  );
-  const [q, setQ] = useState(params.q ?? '');
-  const [emirate, setEmirate] = useState(params.emirate ?? '');
-  const [priceMax, setPriceMax] = useState(params.price_max ?? '');
-  const [yearMin, setYearMin] = useState('');
-  const [applied, setApplied] = useState(0);
-  const [page, setPage] = useState(1);
+  const initial = useMemo(() => filtersFromParams(params as Record<string, string | string[] | undefined>), []);
+  const [draft, setDraft] = useState<BrowseFilterState>(initial);
+  const [applied, setApplied] = useState<BrowseFilterState>(initial);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
 
-  const filters = useMemo(
-    () => ({
-      q: q || undefined,
-      emirate: emirate || undefined,
-      price_max: priceMax ? Number(priceMax) : undefined,
-      year_min: yearMin ? Number(yearMin) : undefined,
-      listing_type: listingType === 'all' ? undefined : listingType,
-      sort,
-      page,
-      limit: 12,
-    }),
-    [q, emirate, priceMax, yearMin, listingType, sort, page, applied],
+  const syncUrl = useCallback(
+    (state: BrowseFilterState) => {
+      router.replace(`/${locale}/cars${browseQueryString(state)}` as `/`);
+    },
+    [locale, router],
   );
 
-  const query = useQuery({
-    queryKey: ['vehicles', 'browse', filters],
-    queryFn: () => listVehicles(filters),
-  });
-
-  const reset = () => {
-    setQ('');
-    setEmirate('');
-    setPriceMax('');
-    setYearMin('');
-    setListingType('all');
-    setSort('newest');
-    setPage(1);
-    setApplied((n) => n + 1);
+  const applyFilters = (next: BrowseFilterState = draft) => {
+    setApplied(next);
+    setDraft(next);
+    setFiltersOpen(false);
+    syncUrl(next);
   };
 
+  const reset = () => {
+    const cleared = emptyBrowseFilters();
+    setDraft(cleared);
+    setApplied(cleared);
+    setFiltersOpen(false);
+    syncUrl(cleared);
+  };
+
+  const setListingType = (listing_type: BrowseFilterState['listing_type']) => {
+    const next = { ...applied, listing_type };
+    setDraft(next);
+    setApplied(next);
+    syncUrl(next);
+  };
+
+  const setSort = (sort: VehicleSort) => {
+    const next = { ...applied, sort };
+    setDraft(next);
+    setApplied(next);
+    setSortOpen(false);
+    syncUrl(next);
+  };
+
+  const query = useInfiniteQuery({
+    queryKey: ['vehicles', 'browse', applied],
+    queryFn: ({ pageParam }) =>
+      listVehicles(toVehicleFilters(applied, pageParam as number, 12)),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.meta?.hasNextPage ? (last.meta.page ?? 1) + 1 : undefined,
+  });
+
+  const vehicles = query.data?.pages.flatMap((p) => p.data) ?? [];
+  const total = query.data?.pages[0]?.meta?.total;
+
   const filterPanel = (
-    <View style={styles.filters}>
-      <AppText variant="title">{t('browse.filters')}</AppText>
-      <TextField label={t('home.searchCars')} value={q} onChangeText={setQ} />
-      <TextField
-        label={t('home.emirate')}
-        value={emirate}
-        onChangeText={setEmirate}
-        placeholder={emirateOptions.join(', ')}
-      />
-      <TextField
-        label={t('home.priceUpTo')}
-        value={priceMax}
-        onChangeText={setPriceMax}
-        keyboardType="numeric"
-      />
-      <TextField
-        label={t('sell.year')}
-        value={yearMin}
-        onChangeText={setYearMin}
-        keyboardType="numeric"
-        placeholder="Min year"
-      />
-      <View style={styles.filterActions}>
-        <Button
-          label={t('browse.apply')}
-          onPress={() => {
-            setPage(1);
-            setApplied((n) => n + 1);
-          }}
-        />
-        <Button label={t('browse.reset')} variant="secondary" onPress={reset} />
-      </View>
-    </View>
+    <VehicleFiltersForm
+      title={t('browse.filters')}
+      value={draft}
+      onChange={setDraft}
+      onApply={() => applyFilters()}
+      onReset={reset}
+    />
   );
 
   return (
     <View style={styles.screen}>
       <SiteHeader />
       <View style={[styles.body, isWide && styles.bodyWide]}>
-        {isWide ? filterPanel : null}
-        <ScrollView style={styles.results} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}>
+        {isWide ? <View style={styles.filtersCol}>{filterPanel}</View> : null}
+
+        <ScrollView
+          style={styles.results}
+          contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl }}
+        >
           <AppText variant="title">{t('browse.title')}</AppText>
 
           <View style={styles.segments}>
             {(['all', 'private', 'dealer'] as const).map((key) => (
               <Pressable
                 key={key}
-                onPress={() => {
-                  setListingType(key);
-                  setPage(1);
-                  setApplied((n) => n + 1);
-                }}
-                style={[styles.segment, listingType === key && styles.segmentActive]}
+                onPress={() => setListingType(key)}
+                style={[styles.segment, applied.listing_type === key && styles.segmentActive]}
               >
                 <AppText
                   variant="label"
-                  style={{ color: listingType === key ? colors.paper : colors.ink }}
+                  style={{ color: applied.listing_type === key ? colors.paper : colors.ink }}
                 >
                   {t(`browse.${key}`)}
                 </AppText>
@@ -147,42 +133,64 @@ export default function BrowseScreen() {
           </View>
 
           {!isWide ? (
-            <View style={styles.mobileFilters}>{filterPanel}</View>
+            <View style={styles.mobileActions}>
+              <Button
+                label={t('browse.filters')}
+                variant="secondary"
+                onPress={() => setFiltersOpen(true)}
+                style={{ flex: 1 }}
+              />
+              <Button
+                label={`${t('browse.sort')}: ${t(
+                  SORT_OPTIONS.find((s) => s.value === applied.sort)?.labelKey ?? 'browse.newest',
+                )}`}
+                variant="secondary"
+                onPress={() => setSortOpen((v) => !v)}
+                style={{ flex: 1 }}
+              />
+            </View>
           ) : null}
 
           <View style={styles.metaRow}>
             <AppText variant="caption">
-              {query.data?.meta?.total ?? '—'} {t('browse.results')}
+              {total != null ? total : '—'} {t('browse.results')}
             </AppText>
-            <Pressable
-              onPress={() => {
-                const next: VehicleSort =
-                  sort === 'newest'
-                    ? 'price_asc'
-                    : sort === 'price_asc'
-                      ? 'price_desc'
-                      : 'newest';
-                setSort(next);
-                setPage(1);
-              }}
-            >
-              <AppText variant="label">
-                {t('browse.sort')}:{' '}
-                {sort === 'price_asc'
-                  ? t('browse.priceAsc')
-                  : sort === 'price_desc'
-                    ? t('browse.priceDesc')
-                    : t('browse.newest')}{' '}
-                ▾
-              </AppText>
-            </Pressable>
+            {isWide ? (
+              <Pressable onPress={() => setSortOpen((v) => !v)}>
+                <AppText variant="label">
+                  {t('browse.sort')}:{' '}
+                  {t(
+                    SORT_OPTIONS.find((s) => s.value === applied.sort)?.labelKey ??
+                      'browse.newest',
+                  )}{' '}
+                  ▾
+                </AppText>
+              </Pressable>
+            ) : null}
           </View>
+
+          {sortOpen ? (
+            <View style={styles.sortMenu}>
+              {SORT_OPTIONS.map((opt) => (
+                <Pressable
+                  key={opt.value}
+                  onPress={() => setSort(opt.value)}
+                  style={[
+                    styles.sortOption,
+                    applied.sort === opt.value && styles.sortOptionActive,
+                  ]}
+                >
+                  <AppText variant="label">{t(opt.labelKey)}</AppText>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
 
           {query.isLoading ? (
             <ActivityIndicator color={colors.tealInk} />
           ) : query.isError ? (
             <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          ) : (query.data?.data?.length ?? 0) === 0 ? (
+          ) : vehicles.length === 0 ? (
             <EmptyState
               message={t('browse.empty')}
               actionLabel={t('browse.clearFilters')}
@@ -190,7 +198,7 @@ export default function BrowseScreen() {
             />
           ) : (
             <View style={styles.grid}>
-              {query.data!.data.map((v) => (
+              {vehicles.map((v) => (
                 <View key={v.id} style={styles.gridItem}>
                   <VehicleTile
                     vehicle={v}
@@ -201,15 +209,36 @@ export default function BrowseScreen() {
             </View>
           )}
 
-          {query.data?.meta?.hasNextPage ? (
+          {query.hasNextPage ? (
             <Button
               label={t('browse.loadMore')}
               variant="secondary"
-              onPress={() => setPage((p) => p + 1)}
+              loading={query.isFetchingNextPage}
+              onPress={() => void query.fetchNextPage()}
             />
           ) : null}
         </ScrollView>
       </View>
+
+      <Modal
+        visible={!isWide && filtersOpen}
+        animationType="slide"
+        onRequestClose={() => setFiltersOpen(false)}
+      >
+        <View style={styles.sheet}>
+          <View style={styles.sheetHeader}>
+            <AppText variant="title">{t('browse.filters')}</AppText>
+            <Pressable onPress={() => setFiltersOpen(false)}>
+              <AppText variant="label" style={{ color: colors.sandDeep }}>
+                {t('home.closeFilters')}
+              </AppText>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xxl }}>
+            {filterPanel}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -218,38 +247,54 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   body: { flex: 1 },
   bodyWide: { flexDirection: 'row' },
-  filters: {
+  filtersCol: {
     width: 280,
     padding: spacing.md,
     borderEndWidth: StyleSheet.hairlineWidth,
     borderEndColor: colors.line,
     backgroundColor: colors.paper,
-    gap: spacing.xs,
   },
-  mobileFilters: {
-    backgroundColor: colors.paper,
-    padding: spacing.md,
-    borderRadius: 4,
-  },
-  filterActions: { gap: spacing.sm },
   results: { flex: 1 },
-  segments: { flexDirection: 'row', gap: spacing.sm },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   segment: {
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 4,
+    borderRadius: radii.sm,
   },
   segmentActive: {
     backgroundColor: colors.tealInk,
     borderColor: colors.tealInk,
   },
+  mobileActions: { flexDirection: 'row', gap: spacing.sm },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  sortMenu: {
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radii.sm,
+    overflow: 'hidden',
+  },
+  sortOption: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  sortOptionActive: { backgroundColor: colors.mist },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   gridItem: { width: '47%', minWidth: 150, maxWidth: 300 },
+  sheet: { flex: 1, backgroundColor: colors.mist, paddingTop: spacing.xl },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
 });
