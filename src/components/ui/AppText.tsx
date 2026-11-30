@@ -3,18 +3,25 @@ import { Text, type TextProps, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, fonts } from '@/src/theme/tokens';
 
-type Variant = 'display' | 'title' | 'body' | 'caption' | 'label' | 'price';
+type Variant = 'display' | 'headline' | 'title' | 'body' | 'caption' | 'label' | 'price' | 'overline';
 
 const variantStyle: Record<Variant, TextStyle> = {
   display: {
+    fontFamily: fonts.displayBold,
+    fontSize: 48,
+    lineHeight: 56,
+    letterSpacing: 0.6,
+    color: colors.ink,
+  },
+  headline: {
     fontFamily: fonts.display,
-    fontSize: 40,
-    lineHeight: 48,
+    fontSize: 32,
+    lineHeight: 40,
     color: colors.ink,
   },
   title: {
-    fontFamily: fonts.bodySemi,
-    fontSize: 20,
+    fontFamily: fonts.display,
+    fontSize: 22,
     lineHeight: 28,
     color: colors.ink,
   },
@@ -41,6 +48,15 @@ const variantStyle: Record<Variant, TextStyle> = {
     fontSize: 18,
     lineHeight: 24,
     color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  overline: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.muted,
   },
 };
 
@@ -62,24 +78,21 @@ export function AppText({
   const arOverride: TextStyle | undefined = isAr
     ? {
         fontFamily:
-          variant === 'display'
+          variant === 'display' || variant === 'headline'
             ? fonts.arabicBold
             : variant === 'title' || variant === 'price'
               ? fonts.arabicMedium
               : fonts.arabic,
         writingDirection: 'rtl',
+        letterSpacing: 0,
+        textTransform: variant === 'overline' ? 'none' : undefined,
       }
     : undefined;
 
   return (
     <Text
       {...rest}
-      style={[
-        base,
-        arOverride,
-        muted ? { color: colors.muted } : null,
-        style,
-      ]}
+      style={[base, arOverride, muted ? { color: colors.muted } : null, style]}
     >
       {children}
     </Text>

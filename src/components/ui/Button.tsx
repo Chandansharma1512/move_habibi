@@ -8,7 +8,7 @@ import {
 import { AppText } from './AppText';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'sand';
 
 type Props = {
   label: string;
@@ -28,6 +28,15 @@ export function Button({
   style,
 }: Props) {
   const isDisabled = disabled || loading;
+  const labelColor =
+    variant === 'primary' || variant === 'danger'
+      ? colors.paper
+      : variant === 'sand'
+        ? colors.ink
+        : variant === 'secondary'
+          ? colors.ink
+          : colors.tealInk;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,25 +48,20 @@ export function Button({
         variant === 'secondary' && styles.secondary,
         variant === 'ghost' && styles.ghost,
         variant === 'danger' && styles.danger,
-        pressed && !isDisabled ? styles.pressed : null,
+        variant === 'sand' && styles.sand,
+        pressed && !isDisabled
+          ? variant === 'primary'
+            ? styles.primaryHover
+            : styles.pressed
+          : null,
         isDisabled ? styles.disabled : null,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.paper : colors.tealInk} />
+        <ActivityIndicator color={labelColor} />
       ) : (
-        <AppText
-          variant="label"
-          style={{
-            color:
-              variant === 'primary' || variant === 'danger'
-                ? colors.paper
-                : variant === 'secondary'
-                  ? colors.ink
-                  : colors.tealInk,
-          }}
-        >
+        <AppText variant="label" style={{ color: labelColor }}>
           {label}
         </AppText>
       )}
@@ -77,6 +81,9 @@ const styles = StyleSheet.create({
   primary: {
     backgroundColor: colors.tealInk,
   },
+  primaryHover: {
+    backgroundColor: colors.tealBright,
+  },
   secondary: {
     backgroundColor: colors.paper,
     borderWidth: 1,
@@ -89,8 +96,11 @@ const styles = StyleSheet.create({
   danger: {
     backgroundColor: colors.danger,
   },
+  sand: {
+    backgroundColor: colors.sand,
+  },
   pressed: {
-    opacity: 0.88,
+    opacity: 0.9,
   },
   disabled: {
     opacity: 0.5,
