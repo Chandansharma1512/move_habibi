@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { ChatConversation } from '@/src/types/api';
+import type { ChatConversation, ChatMessage, ChatThread } from '@/src/types/api';
 
 export function listConversations() {
   return apiRequest<ChatConversation[]>('/chat', { auth: true });
@@ -14,15 +14,15 @@ export function startConversation(body: { vehicle_id: string; message?: string }
 }
 
 export function getConversation(id: string) {
-  return apiRequest<ChatConversation & { messages?: unknown[] }>(`/chat/${id}`, {
+  return apiRequest<ChatThread>(`/chat/${id}`, {
     auth: true,
   });
 }
 
-export function sendMessage(id: string, message: string) {
-  return apiRequest<unknown>(`/chat/${id}/messages`, {
+export function sendMessage(id: string, text: string) {
+  return apiRequest<ChatMessage>(`/chat/${id}/messages`, {
     method: 'POST',
-    body: { message },
+    body: { body: text },
     auth: true,
   });
 }

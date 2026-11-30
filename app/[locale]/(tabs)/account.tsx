@@ -6,7 +6,7 @@ import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { useAuth } from '@/src/providers/AuthProvider';
-import { colors, spacing } from '@/src/theme/tokens';
+import { colors, radii, spacing } from '@/src/theme/tokens';
 import type { Locale } from '@/src/types/api';
 
 export default function AccountScreen() {
@@ -41,6 +41,10 @@ export default function AccountScreen() {
     );
   }
 
+  if (user?.role === 'admin') {
+    links.unshift({ label: t('admin.title'), href: `/${locale}/admin` });
+  }
+
   return (
     <View style={styles.screen}>
       <SiteHeader />
@@ -60,12 +64,20 @@ export default function AccountScreen() {
             />
           </View>
         ) : (
-          <View style={{ gap: spacing.sm }}>
+          <View style={styles.profileCard}>
             <AppText variant="label">
               {user.first_name} {user.last_name}
             </AppText>
             <AppText variant="caption">{user.email}</AppText>
-            <AppText variant="caption">{user.role}</AppText>
+            <AppText variant="caption" style={styles.role}>
+              {user.role}
+            </AppText>
+            <Button
+              label={t('account.editProfile')}
+              variant="secondary"
+              style={styles.compactBtn}
+              onPress={() => router.push(`/${locale}/account/settings` as `/`)}
+            />
           </View>
         )}
 
@@ -77,7 +89,7 @@ export default function AccountScreen() {
               onPress={() => router.push(item.href as `/`)}
             >
               <AppText>{item.label}</AppText>
-              <AppText muted>→</AppText>
+              <AppText muted>{locale === 'ar' ? '←' : '→'}</AppText>
             </Pressable>
           ))}
         </View>
@@ -96,7 +108,21 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.lg },
+  content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xxl },
+  profileCard: {
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  role: {
+    color: colors.tealInk,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  compactBtn: { alignSelf: 'flex-start', minHeight: 40, paddingVertical: 8 },
   list: { gap: 0 },
   row: {
     flexDirection: 'row',

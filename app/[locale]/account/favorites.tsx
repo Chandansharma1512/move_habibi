@@ -32,6 +32,7 @@ export default function FavoritesScreen() {
       <SiteHeader />
       <ScrollView contentContainerStyle={styles.content}>
         <AppText variant="title">{t('favorites.title')}</AppText>
+        <AppText muted>{t('account.favorites')}</AppText>
         {!user ? (
           <>
             <AppText muted>{t('account.guest')}</AppText>
@@ -45,7 +46,11 @@ export default function FavoritesScreen() {
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         ) : (query.data?.length ?? 0) === 0 ? (
-          <EmptyState message={t('favorites.empty')} />
+          <EmptyState
+            message={t('favorites.empty')}
+            actionLabel={t('nav.browse')}
+            onAction={() => router.push(`/${locale}/cars` as `/`)}
+          />
         ) : (
           <View style={styles.grid}>
             {query.data!.map((v) => (

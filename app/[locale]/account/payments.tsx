@@ -11,8 +11,18 @@ import { ErrorState } from '@/src/components/ErrorState';
 import { listMyPayments } from '@/src/api/payments';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed } from '@/src/utils/format';
-import { colors, spacing } from '@/src/theme/tokens';
+import { colors, radii, spacing } from '@/src/theme/tokens';
 import type { Locale } from '@/src/types/api';
+
+function formatWhen(value?: string, locale: Locale = 'en') {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-AE' : 'en-AE', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(d);
+}
 
 export default function PaymentsScreen() {
   const { t } = useTranslation();
@@ -22,9 +32,10 @@ export default function PaymentsScreen() {
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
 
   const query = useQuery({
-    queryKey: ['payments'],
+    queryKey: ['payments', 'mine'],
     queryFn: listMyPayments,
     enabled: !!user,
+    retry: 1,
   });
 
   return (
@@ -32,21 +43,42 @@ export default function PaymentsScreen() {
       <SiteHeader />
       <ScrollView contentContainerStyle={styles.content}>
         <AppText variant="title">{t('account.payments')}</AppText>
+        <AppText muted>{t('account.paymentsHint')}</AppText>
         {!user ? (
-          <Button label={t('nav.login')} onPress={() => router.push(`/${locale}/auth/login` as `/`)} />
+          <>
+            <AppText muted>{t('account.guest')}</AppText>
+            <Button
+              label={t('nav.login')}
+              onPress={() => router.push(`/${locale}/auth/login` as `/`)}
+            />
+          </>
         ) : query.isLoading ? (
           <ActivityIndicator color={colors.tealInk} />
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         ) : (query.data?.length ?? 0) === 0 ? (
-          <EmptyState message="No payments yet." />
+          <EmptyState
+            message={t('account.paymentsEmpty')}
+            actionLabel={t('nav.sell')}
+            onAction={() => router.push(`/${locale}/sell/details` as `/`)}
+          />
         ) : (
           query.data!.map((p) => (
             <View key={p.id} style={styles.row}>
-              <AppText variant="label">
-                {formatAed(p.amount_aed, locale)} · {p.status}
+              <View style={styles.rowTop}>
+                <AppText variant="label">
+                  {formatAed(p.amount_aed, locale)}
+                </AppText>
+                <AppText variant="caption" style={styles.badge}>
+                  {p.status || '—'}
+                </AppText>
+              </View>
+              <AppText variant="caption">
+                {p.purpose || t('account.paymentGeneric')}
               </AppText>
-              <AppText variant="caption">{p.purpose || p.created_at}</AppText>
+              <AppText variant="caption" muted>
+                {formatWhen(p.created_at, locale)}
+              </AppText>
             </View>
           ))
         )}
@@ -57,10 +89,24 @@ export default function PaymentsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
   row: {
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    padding: spacing.md,
+    gap: 4,
+  },
+  rowTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  badge: {
+    color: colors.tealInk,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
 });
