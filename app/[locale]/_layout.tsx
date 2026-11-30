@@ -1,0 +1,40 @@
+import { useEffect } from 'react';
+import { I18nManager, View } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { ApiStatusBanner } from '@/src/components/ApiStatusBanner';
+import { colors } from '@/src/theme/tokens';
+import { setStoredLocale } from '@/src/utils/localeStorage';
+import type { Locale } from '@/src/types/api';
+
+export default function LocaleLayout() {
+  const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
+  const locale: Locale = localeParam === 'ar' ? 'ar' : 'en';
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    void (async () => {
+      if (i18n.language !== locale) {
+        await i18n.changeLanguage(locale);
+      }
+      await setStoredLocale(locale);
+      const shouldRtl = locale === 'ar';
+      if (I18nManager.isRTL !== shouldRtl) {
+        I18nManager.allowRTL(shouldRtl);
+        I18nManager.forceRTL(shouldRtl);
+      }
+    })();
+  }, [locale, i18n]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.mist, direction: locale === 'ar' ? 'rtl' : 'ltr' } as object}>
+      <ApiStatusBanner />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.mist },
+        }}
+      />
+    </View>
+  );
+}
