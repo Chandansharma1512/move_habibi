@@ -15,6 +15,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
+import { SeoHead } from '@/src/components/SeoHead';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { AtmosphereTile, VehicleTile } from '@/src/components/VehicleTile';
@@ -84,12 +85,22 @@ export default function HomeScreen() {
       contentContainerStyle={{ paddingBottom: spacing.xxl }}
       showsVerticalScrollIndicator={false}
     >
+      <SeoHead
+        title={t('brand')}
+        description={`${t('tagline')} ${t('supportLine')}`}
+        path={`/${locale}`}
+        locale={locale}
+        image={heroImageUri}
+      />
       <View style={[styles.hero, isWide && styles.heroWide]}>
         <Image
           source={{ uri: heroImageUri }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={400}
+          cachePolicy="memory-disk"
+          recyclingKey="home-hero"
+          priority="high"
         />
         <LinearGradient
           colors={['rgba(11,18,21,0.25)', 'rgba(11,18,21,0.55)', 'rgba(11,18,21,0.88)']}

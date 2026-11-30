@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  FlatList,
   Modal,
   Pressable,
   ScrollView,
@@ -19,6 +20,7 @@ import { VehicleTile } from '@/src/components/VehicleTile';
 import { SkeletonTile } from '@/src/components/SkeletonTile';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
+import { SeoHead } from '@/src/components/SeoHead';
 import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
 import { colors, layout, radii, spacing } from '@/src/theme/tokens';
@@ -30,13 +32,14 @@ import {
   toVehicleFilters,
   type BrowseFilterState,
 } from '@/src/utils/vehicleFilters';
-import type { Locale, VehicleSort } from '@/src/types/api';
+import type { Locale, Vehicle, VehicleSort } from '@/src/types/api';
 
 export default function BrowseScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
+  const numColumns = width >= 1100 ? 3 : 2;
   const params = useLocalSearchParams();
   const locale = (params.locale === 'ar' ? 'ar' : 'en') as Locale;
 
@@ -105,127 +108,157 @@ export default function BrowseScreen() {
     />
   );
 
+  const listHeader = (
+    <View style={styles.listHeader}>
+      <PageHeader
+        title={t('browse.title')}
+        eyebrow={t('brand')}
+        subtitle={total != null ? `${total} ${t('browse.results')}` : undefined}
+      />
+
+      <SegmentedControl
+        value={applied.listing_type}
+        onChange={setListingType}
+        options={[
+          { value: 'all', label: t('browse.all') },
+          { value: 'private', label: t('browse.private') },
+          { value: 'dealer', label: t('browse.dealer') },
+        ]}
+      />
+
+      {!isWide ? (
+        <View style={styles.mobileActions}>
+          <Button
+            label={t('browse.filters')}
+            variant="secondary"
+            onPress={() => setFiltersOpen(true)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            label={`${t('browse.sort')}: ${t(
+              SORT_OPTIONS.find((s) => s.value === applied.sort)?.labelKey ?? 'browse.newest',
+            )}`}
+            variant="secondary"
+            onPress={() => setSortOpen((v) => !v)}
+            style={{ flex: 1 }}
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.metaRow}>
+        <AppText variant="caption">
+          {total != null ? total : '—'} {t('browse.results')}
+        </AppText>
+        {isWide ? (
+          <Pressable onPress={() => setSortOpen((v) => !v)}>
+            <AppText variant="label">
+              {t('browse.sort')}:{' '}
+              {t(
+                SORT_OPTIONS.find((s) => s.value === applied.sort)?.labelKey ?? 'browse.newest',
+              )}{' '}
+              ▾
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {sortOpen ? (
+        <View style={styles.sortMenu}>
+          {SORT_OPTIONS.map((opt) => (
+            <Pressable
+              key={opt.value}
+              onPress={() => setSort(opt.value)}
+              style={[
+                styles.sortOption,
+                applied.sort === opt.value && styles.sortOptionActive,
+              ]}
+            >
+              <AppText variant="label">{t(opt.labelKey)}</AppText>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {query.isLoading ? (
+        <View style={styles.grid}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={styles.gridItem}>
+              <SkeletonTile />
+            </View>
+          ))}
+        </View>
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : vehicles.length === 0 ? (
+        <EmptyState
+          message={t('browse.empty')}
+          actionLabel={t('browse.clearFilters')}
+          onAction={reset}
+        />
+      ) : null}
+    </View>
+  );
+
+  const renderItem = useCallback(
+    ({ item, index }: { item: Vehicle; index: number }) => (
+      <View style={styles.gridItem}>
+        <VehicleTile
+          vehicle={item}
+          placeholderIndex={index}
+          onPress={() => router.push(`/${locale}/cars/${item.slug}` as `/`)}
+        />
+      </View>
+    ),
+    [locale, router],
+  );
+
   return (
     <View style={styles.screen}>
+      <SeoHead
+        title={t('browse.title')}
+        description={t('supportLine')}
+        path={`/${locale}/cars`}
+        locale={locale}
+      />
       <SiteHeader />
       <View style={[styles.body, isWide && styles.bodyWide]}>
         {isWide ? <View style={styles.filtersCol}>{filterPanel}</View> : null}
 
-        <ScrollView
+        <FlatList
+          key={`browse-${numColumns}`}
           style={styles.results}
-          contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl }}
-        >
-          <PageHeader
-            title={t('browse.title')}
-            eyebrow={t('brand')}
-            subtitle={
-              total != null ? `${total} ${t('browse.results')}` : undefined
+          data={query.isLoading || query.isError || vehicles.length === 0 ? [] : vehicles}
+          keyExtractor={(item) => String(item.id)}
+          numColumns={numColumns}
+          renderItem={renderItem}
+          ListHeaderComponent={listHeader}
+          ListFooterComponent={
+            query.hasNextPage ? (
+              <View style={styles.footer}>
+                <Button
+                  label={t('browse.loadMore')}
+                  variant="secondary"
+                  loading={query.isFetchingNextPage}
+                  onPress={() => void query.fetchNextPage()}
+                />
+              </View>
+            ) : (
+              <View style={styles.footerSpacer} />
+            )
+          }
+          contentContainerStyle={styles.listContent}
+          columnWrapperStyle={numColumns > 1 ? styles.columnWrap : undefined}
+          windowSize={7}
+          maxToRenderPerBatch={8}
+          initialNumToRender={6}
+          removeClippedSubviews
+          onEndReachedThreshold={0.5}
+          onEndReached={() => {
+            if (query.hasNextPage && !query.isFetchingNextPage) {
+              void query.fetchNextPage();
             }
-          />
-
-          <SegmentedControl
-            value={applied.listing_type}
-            onChange={setListingType}
-            options={[
-              { value: 'all', label: t('browse.all') },
-              { value: 'private', label: t('browse.private') },
-              { value: 'dealer', label: t('browse.dealer') },
-            ]}
-          />
-
-          {!isWide ? (
-            <View style={styles.mobileActions}>
-              <Button
-                label={t('browse.filters')}
-                variant="secondary"
-                onPress={() => setFiltersOpen(true)}
-                style={{ flex: 1 }}
-              />
-              <Button
-                label={`${t('browse.sort')}: ${t(
-                  SORT_OPTIONS.find((s) => s.value === applied.sort)?.labelKey ?? 'browse.newest',
-                )}`}
-                variant="secondary"
-                onPress={() => setSortOpen((v) => !v)}
-                style={{ flex: 1 }}
-              />
-            </View>
-          ) : null}
-
-          <View style={styles.metaRow}>
-            <AppText variant="caption">
-              {total != null ? total : '—'} {t('browse.results')}
-            </AppText>
-            {isWide ? (
-              <Pressable onPress={() => setSortOpen((v) => !v)}>
-                <AppText variant="label">
-                  {t('browse.sort')}:{' '}
-                  {t(
-                    SORT_OPTIONS.find((s) => s.value === applied.sort)?.labelKey ??
-                      'browse.newest',
-                  )}{' '}
-                  ▾
-                </AppText>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {sortOpen ? (
-            <View style={styles.sortMenu}>
-              {SORT_OPTIONS.map((opt) => (
-                <Pressable
-                  key={opt.value}
-                  onPress={() => setSort(opt.value)}
-                  style={[
-                    styles.sortOption,
-                    applied.sort === opt.value && styles.sortOptionActive,
-                  ]}
-                >
-                  <AppText variant="label">{t(opt.labelKey)}</AppText>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
-          {query.isLoading ? (
-            <View style={styles.grid}>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <View key={i} style={styles.gridItem}>
-                  <SkeletonTile />
-                </View>
-              ))}
-            </View>
-          ) : query.isError ? (
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          ) : vehicles.length === 0 ? (
-            <EmptyState
-              message={t('browse.empty')}
-              actionLabel={t('browse.clearFilters')}
-              onAction={reset}
-            />
-          ) : (
-            <View style={styles.grid}>
-              {vehicles.map((v, i) => (
-                <View key={v.id} style={styles.gridItem}>
-                  <VehicleTile
-                    vehicle={v}
-                    placeholderIndex={i}
-                    onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
-                  />
-                </View>
-              ))}
-            </View>
-          )}
-
-          {query.hasNextPage ? (
-            <Button
-              label={t('browse.loadMore')}
-              variant="secondary"
-              loading={query.isFetchingNextPage}
-              onPress={() => void query.fetchNextPage()}
-            />
-          ) : null}
-        </ScrollView>
+          }}
+        />
       </View>
 
       <Modal
@@ -263,6 +296,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   results: { flex: 1, maxWidth: layout.max },
+  listContent: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.md },
+  listHeader: { gap: spacing.md, marginBottom: spacing.sm },
   mobileActions: { flexDirection: 'row', gap: spacing.sm },
   metaRow: {
     flexDirection: 'row',
@@ -284,7 +319,10 @@ const styles = StyleSheet.create({
   },
   sortOptionActive: { backgroundColor: colors.mist },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
-  gridItem: { width: '47%', minWidth: 150, maxWidth: 320, flexGrow: 1 },
+  gridItem: { flex: 1, minWidth: 150, maxWidth: 360 },
+  columnWrap: { gap: spacing.lg },
+  footer: { paddingTop: spacing.md, paddingBottom: spacing.lg },
+  footerSpacer: { height: spacing.lg },
   sheet: { flex: 1, backgroundColor: colors.mist, paddingTop: spacing.xl },
   sheetHeader: {
     flexDirection: 'row',

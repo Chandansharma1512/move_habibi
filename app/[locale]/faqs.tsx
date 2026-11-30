@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '@/src/components/layout/Screen';
@@ -7,16 +8,26 @@ import { PageHeader } from '@/src/components/layout/PageHeader';
 import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { ErrorState } from '@/src/components/ErrorState';
+import { SeoHead } from '@/src/components/SeoHead';
 import { listFaqs } from '@/src/api/cms';
 import { colors, spacing } from '@/src/theme/tokens';
+import type { Locale } from '@/src/types/api';
 
 export default function FaqsScreen() {
   const { t, i18n } = useTranslation();
-  const isAr = i18n.language === 'ar';
+  const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
+  const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const isAr = locale === 'ar' || i18n.language === 'ar';
   const query = useQuery({ queryKey: ['faqs'], queryFn: listFaqs });
 
   return (
     <Screen>
+      <SeoHead
+        title={t('cms.faqs')}
+        description={t('supportLine')}
+        path={`/${locale}/faqs`}
+        locale={locale}
+      />
       <PageHeader title={t('cms.faqs')} eyebrow={t('brand')} />
       {query.isLoading ? (
         <ActivityIndicator color={colors.tealInk} />

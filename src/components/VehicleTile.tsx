@@ -48,7 +48,15 @@ export function VehicleTile({ vehicle, onPress, placeholderIndex = 0 }: Props) {
       <Animated.View style={{ transform: [{ scale }], gap: spacing.sm }}>
         <View style={[styles.imageWrap, shadows.lift]}>
           {photo ? (
-            <Image source={{ uri: photo }} style={styles.image} contentFit="cover" transition={200} />
+            <Image
+              source={{ uri: photo }}
+              style={styles.image}
+              contentFit="cover"
+              transition={200}
+              cachePolicy="memory-disk"
+              recyclingKey={`vehicle-${vehicle.id}`}
+              accessibilityLabel={vehicleTitle(vehicle, locale)}
+            />
           ) : (
             <>
               <Image
@@ -58,6 +66,8 @@ export function VehicleTile({ vehicle, onPress, placeholderIndex = 0 }: Props) {
                 style={styles.image}
                 contentFit="cover"
                 transition={200}
+                cachePolicy="memory-disk"
+                recyclingKey={`vehicle-ph-${vehicle.id}`}
               />
               <LinearGradient
                 colors={['transparent', 'rgba(11,18,21,0.55)']}
@@ -100,6 +110,8 @@ export function AtmosphereTile({
           source={{ uri: placeholderCarImages[index % placeholderCarImages.length] }}
           style={styles.image}
           contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={`atmosphere-${index}`}
         />
         <LinearGradient
           colors={['transparent', 'rgba(11,18,21,0.65)']}

@@ -13,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
+import { SeoHead } from '@/src/components/SeoHead';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
@@ -128,8 +129,32 @@ export default function VehicleDetailScreen() {
     return v ? t('common.yes') : t('common.no');
   };
 
+  const detailTitle = vehicle
+    ? vehicleTitle(vehicle, i18n.language === 'ar' ? 'ar' : 'en')
+    : t('browse.title');
+  const detailDescription = vehicle
+    ? [
+        formatAed(vehicle.price_aed, locale),
+        vehicle.emirate,
+        formatKm(vehicle.mileage_km),
+        locale === 'ar'
+          ? vehicle.description_ar || vehicle.description
+          : vehicle.description,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+        .slice(0, 160)
+    : t('supportLine');
+
   return (
     <View style={styles.screen}>
+      <SeoHead
+        title={detailTitle}
+        description={detailDescription || t('supportLine')}
+        path={`/${locale}/cars/${String(slug ?? '')}`}
+        locale={locale}
+        image={photos[0]?.url ?? (vehicle ? vehiclePhoto(vehicle) : null)}
+      />
       <SiteHeader />
       {query.isLoading ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.tealInk} />
@@ -154,6 +179,9 @@ export default function VehicleDetailScreen() {
                       source={{ uri: photos[photoIndex].url }}
                       style={styles.mainPhoto}
                       contentFit="cover"
+                      cachePolicy="memory-disk"
+                      recyclingKey={`detail-main-${vehicle.id}-${photoIndex}`}
+                      priority="high"
                     />
                   ) : (
                     <View style={[styles.mainPhoto, { backgroundColor: colors.inkSoft }]} />
@@ -189,6 +217,8 @@ export default function VehicleDetailScreen() {
                         source={{ uri: p.url }}
                         style={[styles.thumb, i === photoIndex && styles.thumbActive]}
                         contentFit="cover"
+                        cachePolicy="memory-disk"
+                        recyclingKey={`detail-thumb-${vehicle.id}-${p.id}`}
                       />
                     </Pressable>
                   ))}
