@@ -39,9 +39,10 @@ Never put API docs Basic-auth credentials in the app or git.
 ```bash
 npm install
 
-# Web
+# Web (SPA mode — app.json web.output = "single")
 npm run web
 # or: npx expo start --web
+# Open the URL Expo prints (usually http://localhost:8081). Hard-refresh after config changes.
 
 # iOS / Android (dev server + Expo Go / simulator)
 npm start
@@ -49,7 +50,7 @@ npm run ios
 npm run android
 ```
 
-Web typically opens at `http://localhost:8081` (Expo may print the exact URL).
+Web opens at `http://localhost:3000` by default (`npm run web`). The staging API CORS allowlist currently includes `http://localhost:3000` (not 8081).
 
 ## App routes (locale-prefixed)
 
