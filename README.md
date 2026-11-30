@@ -51,41 +51,58 @@ npm run android
 
 Web typically opens at `http://localhost:8081` (Expo may print the exact URL).
 
+Typecheck:
+
+```bash
+npx tsc --noEmit
+```
+
 ## App routes (locale-prefixed)
 
 | Path | Purpose |
 |---|---|
-| `/en`, `/ar` | Home |
-| `/[locale]/cars` | Browse + filters |
-| `/[locale]/cars/[slug]` | Vehicle detail |
-| `/[locale]/sell/...` | Sell wizard (details → photos → preview → payment → success) |
-| `/[locale]/dealers` | Dealer directory |
+| `/en`, `/ar` | Home — hero search → `/cars` with query params |
+| `/[locale]/cars` | Browse — advanced filters, Private/Dealer, sort, load more |
+| `/[locale]/cars/[slug]` | Vehicle detail — gallery, specs, favorite, chat, report |
+| `/[locale]/dealers` | Dealer directory (+ search / pagination) |
+| `/[locale]/dealers/[slug]` | Dealer profile + inventory |
 | `/[locale]/wanted` | Wanted board |
+| `/[locale]/wanted/new` | Create wanted post (auth) |
+| `/[locale]/sell/...` | Sell wizard (details → photos → preview → payment → success) |
 | `/[locale]/auth/login\|register` | Auth |
 | `/[locale]/account/*` | Account, favorites, listings, settings |
 | `/[locale]/about\|contact\|faqs\|terms\|privacy` | CMS stubs |
 
 Bottom tabs (native / narrow web): Home · Browse · Sell · Messages · Account.
 
+## Browse query params
+
+Deep-link friendly filters map to `GET /vehicles`:
+
+`q`, `make_id`, `model_id`, `emirate`, `city`, `year_min`, `year_max`, `price_min`, `price_max`, `mileage_min`, `mileage_max`, `transmission`, `fuel_type`, `body_type`, `colour`, `listing_type`, `sort`, `page`, `limit`.
+
+Example: `/en/cars?listing_type=dealer&emirate=Dubai&sort=price_asc`
+
 ## API notes
 
 - Envelope: `{ success, message, data }` (+ `errors` on failure)
 - Auth: `Authorization: Bearer <JWT>`
 - Private listing fee: AED 59 / 30 days; payment uses **mock** `POST /vehicles/payments/{paymentId}/complete` until a real gateway is chosen
-- If `GET /health` reports `database.connected: false`, list/detail screens show a friendly unavailable banner and retry — the app shell still boots
+- If `GET /health` reports `database.connected: false`, list/detail screens show a friendly unavailable banner and retry — the app shell still boots. No parallel mock backend is used.
 
 ## Project layout
 
 ```
 app/                 # Expo Router screens
 src/api/             # API modules (no ad-hoc URLs in UI)
-src/components/      # Shared UI
+src/components/      # Shared UI (filters, tiles, states)
 src/features/        # Feature helpers (sell wizard)
 src/i18n/            # EN + AR copy
 src/providers/       # Auth + React Query
 src/theme/           # Design tokens (charcoal / sand / teal)
+src/utils/           # Formatters + browse filter helpers
 ```
 
-## Out of scope (this foundation PR)
+## Out of scope (later phases)
 
-Full admin polish, real payment gateway, final branding assets, complete Arabic copy, Wanted business rules.
+Sell wizard polish, admin dashboard, real payment gateway, final branding assets, Wanted business rules (interim placeholders in UI).

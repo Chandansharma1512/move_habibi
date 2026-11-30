@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,14 +15,25 @@ import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
+import { TextField } from '@/src/components/ui/TextField';
 import { ErrorState } from '@/src/components/ErrorState';
 import { getVehicleBySlug } from '@/src/api/vehicles';
 import { addFavorite, removeFavorite, listFavorites } from '@/src/api/favorites';
 import { startConversation } from '@/src/api/chat';
+import { createReport, type ReportReason } from '@/src/api/reports';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed, formatKm, vehiclePhoto, vehicleTitle } from '@/src/utils/format';
-import { colors, spacing } from '@/src/theme/tokens';
-import type { Locale } from '@/src/types/api';
+import { colors, radii, spacing } from '@/src/theme/tokens';
+import { ApiClientError, type Locale } from '@/src/types/api';
+
+const REPORT_REASONS: { value: ReportReason; labelKey: string }[] = [
+  { value: 'spam', labelKey: 'detail.reasonSpam' },
+  { value: 'fraud', labelKey: 'detail.reasonFraud' },
+  { value: 'incorrect_info', labelKey: 'detail.reasonIncorrect' },
+  { value: 'sold', labelKey: 'detail.reasonSold' },
+  { value: 'offensive', labelKey: 'detail.reasonOffensive' },
+  { value: 'other', labelKey: 'detail.reasonOther' },
+];
 
 export default function VehicleDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -36,6 +48,10 @@ export default function VehicleDetailScreen() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason>('incorrect_info');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportMessage, setReportMessage] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ['vehicle', slug],
@@ -71,11 +87,46 @@ export default function VehicleDetailScreen() {
     },
   });
 
-  const photos = vehicle?.photos?.length
-    ? vehicle.photos
-    : vehiclePhoto(vehicle!)
-      ? [{ id: 'primary', url: vehiclePhoto(vehicle!)! }]
-      : [];
+  const reportMutation = useMutation({
+    mutationFn: async () => {
+      if (!vehicle) return;
+      return createReport({
+        vehicle_id: vehicle.id,
+        reason: reportReason,
+        details: reportDetails.trim() || undefined,
+      });
+    },
+    onSuccess: () => {
+      setReportMessage(t('detail.reportSuccess'));
+      setReportDetails('');
+    },
+    onError: (err) => {
+      setReportMessage(
+        err instanceof ApiClientError ? err.message : t('detail.reportFailed'),
+      );
+    },
+  });
+
+  const photos = !vehicle
+    ? []
+    : vehicle.photos?.length
+      ? [...vehicle.photos].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      : vehiclePhoto(vehicle)
+        ? [{ id: 'primary', url: vehiclePhoto(vehicle)! }]
+        : [];
+
+  const requireAuth = (action: () => void) => {
+    if (!user) {
+      router.push(`/${locale}/auth/login` as `/`);
+      return;
+    }
+    action();
+  };
+
+  const yesNo = (v: boolean | null | undefined) => {
+    if (v == null) return null;
+    return v ? t('common.yes') : t('common.no');
+  };
 
   return (
     <View style={styles.screen}>
@@ -87,180 +138,261 @@ export default function VehicleDetailScreen() {
       ) : !vehicle ? (
         <AppText style={{ padding: spacing.lg }}>{t('detail.unavailable')}</AppText>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-          {vehicle.status === 'expired' ? (
-            <View style={styles.banner}>
-              <AppText style={{ color: colors.paper }}>{t('detail.ended')}</AppText>
-            </View>
-          ) : null}
-
-          <View style={[styles.main, isWide && styles.mainWide]}>
-            <View style={[styles.gallery, isWide && { flex: 1.2 }]}>
-              <View style={styles.stage}>
-                {photos[photoIndex]?.url ? (
-                  <Image
-                    source={{ uri: photos[photoIndex].url }}
-                    style={styles.mainPhoto}
-                    contentFit="cover"
-                  />
-                ) : (
-                  <View style={[styles.mainPhoto, { backgroundColor: colors.inkSoft }]} />
-                )}
+        <>
+          <ScrollView contentContainerStyle={{ paddingBottom: isWide ? spacing.xxl : 120 }}>
+            {vehicle.status === 'expired' ? (
+              <View style={styles.banner}>
+                <AppText style={{ color: colors.paper }}>{t('detail.ended')}</AppText>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbs}>
-                {photos.map((p, i) => (
-                  <Pressable key={p.id} onPress={() => setPhotoIndex(i)}>
+            ) : null}
+
+            <View style={[styles.main, isWide && styles.mainWide]}>
+              <View style={[styles.gallery, isWide && { flex: 1.2 }]}>
+                <View style={styles.stage}>
+                  {photos[photoIndex]?.url ? (
                     <Image
-                      source={{ uri: p.url }}
-                      style={[styles.thumb, i === photoIndex && styles.thumbActive]}
+                      source={{ uri: photos[photoIndex].url }}
+                      style={styles.mainPhoto}
                       contentFit="cover"
                     />
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-
-            <View style={[styles.side, isWide && { flex: 1 }]}>
-              <AppText variant="title">
-                {vehicleTitle(vehicle, i18n.language === 'ar' ? 'ar' : 'en')}
-              </AppText>
-              <AppText variant="price" style={{ fontSize: 28 }}>
-                {formatAed(vehicle.price_aed, locale)}
-              </AppText>
-              <AppText variant="caption">
-                {[
-                  vehicle.emirate,
-                  formatKm(vehicle.mileage_km),
-                  vehicle.transmission,
-                  vehicle.listing_type === 'dealer'
-                    ? t('browse.dealer')
-                    : t('detail.privateSeller'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </AppText>
-
-              <View style={styles.actions}>
-                <Button
-                  label={t('detail.messageSeller')}
-                  loading={chatMutation.isPending}
-                  onPress={() => {
-                    if (!user) {
-                      router.push(`/${locale}/auth/login` as `/`);
-                      return;
-                    }
-                    void chatMutation.mutateAsync();
-                  }}
-                />
-                <Button
-                  label={isSaved ? t('detail.saved') : t('detail.save')}
-                  variant="secondary"
-                  onPress={() => {
-                    if (!user) {
-                      router.push(`/${locale}/auth/login` as `/`);
-                      return;
-                    }
-                    void favMutation.mutateAsync();
-                  }}
-                />
+                  ) : (
+                    <View style={[styles.mainPhoto, { backgroundColor: colors.inkSoft }]} />
+                  )}
+                  {photos.length > 1 ? (
+                    <View style={styles.dots}>
+                      {photos.map((p, i) => (
+                        <Pressable
+                          key={p.id}
+                          onPress={() => setPhotoIndex(i)}
+                          style={[styles.dot, i === photoIndex && styles.dotActive]}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                {photos.length > 1 ? (
+                  <AppText variant="caption" style={{ marginTop: spacing.xs }}>
+                    {t('detail.photoOf', {
+                      current: photoIndex + 1,
+                      total: photos.length,
+                    })}
+                  </AppText>
+                ) : null}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.thumbs}
+                >
+                  {photos.map((p, i) => (
+                    <Pressable key={p.id} onPress={() => setPhotoIndex(i)}>
+                      <Image
+                        source={{ uri: p.url }}
+                        style={[styles.thumb, i === photoIndex && styles.thumbActive]}
+                        contentFit="cover"
+                      />
+                    </Pressable>
+                  ))}
+                </ScrollView>
               </View>
-              <Pressable>
-                <AppText variant="caption" style={{ color: colors.sandDeep }}>
-                  {t('detail.report')}
+
+              <View style={[styles.side, isWide && { flex: 1 }]}>
+                <AppText variant="title">
+                  {vehicleTitle(vehicle, i18n.language === 'ar' ? 'ar' : 'en')}
                 </AppText>
-              </Pressable>
-            </View>
-          </View>
+                <AppText variant="price" style={{ fontSize: 28 }}>
+                  {formatAed(vehicle.price_aed, locale)}
+                </AppText>
+                <AppText variant="caption">
+                  {[
+                    vehicle.emirate,
+                    formatKm(vehicle.mileage_km),
+                    vehicle.transmission,
+                    vehicle.listing_type === 'dealer'
+                      ? t('browse.dealer')
+                      : t('detail.privateSeller'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </AppText>
 
-          <View style={styles.block}>
-            <AppText variant="title">{t('detail.overview')}</AppText>
-            <Spec label={t('sell.year')} value={String(vehicle.year)} />
-            <Spec label={t('sell.trim')} value={vehicle.trim} />
-            <Spec label={t('sell.colour')} value={locale === 'ar' ? vehicle.colour_ar || vehicle.colour : vehicle.colour} />
-            <Spec label={t('sell.fuel')} value={vehicle.fuel_type} />
-            <Spec label={t('sell.body')} value={vehicle.body_type} />
-            <Spec label="Doors" value={vehicle.doors != null ? String(vehicle.doors) : null} />
-            <Spec label="Seats" value={vehicle.seats != null ? String(vehicle.seats) : null} />
-            <Spec label="Engine" value={vehicle.engine_size} />
-            <Spec label="HP" value={vehicle.horsepower != null ? String(vehicle.horsepower) : null} />
-          </View>
-
-          <View style={styles.block}>
-            <AppText variant="title">{t('detail.condition')}</AppText>
-            <Spec
-              label="Accident history"
-              value={
-                vehicle.accident_history == null
-                  ? null
-                  : vehicle.accident_history
-                    ? t('common.yes')
-                    : t('common.no')
-              }
-            />
-            {vehicle.accident_details ? (
-              <AppText variant="caption">{vehicle.accident_details}</AppText>
-            ) : null}
-            <Spec
-              label="Service history"
-              value={
-                vehicle.service_history == null
-                  ? null
-                  : vehicle.service_history
-                    ? t('common.yes')
-                    : t('common.no')
-              }
-            />
-            <Spec
-              label="Warranty"
-              value={
-                vehicle.warranty == null
-                  ? null
-                  : vehicle.warranty
-                    ? t('common.yes')
-                    : t('common.no')
-              }
-            />
-            <Spec
-              label="Outstanding finance"
-              value={
-                vehicle.outstanding_finance == null
-                  ? null
-                  : vehicle.outstanding_finance
-                    ? t('common.yes')
-                    : t('common.no')
-              }
-            />
-          </View>
-
-          <View style={styles.block}>
-            <AppText variant="title">{t('detail.description')}</AppText>
-            <AppText>
-              {locale === 'ar'
-                ? vehicle.description_ar || vehicle.description || '—'
-                : vehicle.description || '—'}
-            </AppText>
-          </View>
-
-          {vehicle.dealer || vehicle.listing_type === 'dealer' ? (
-            <View style={styles.block}>
-              <AppText variant="title">{t('nav.dealers')}</AppText>
-              <AppText>
-                {vehicle.dealer?.business_name || 'Dealer'}
-                {vehicle.dealer?.verified ? ' · verified' : ''}
-              </AppText>
-              {vehicle.dealer?.slug ? (
-                <Button
-                  label={t('home.allDealers')}
-                  variant="secondary"
+                <View style={styles.actions}>
+                  <Button
+                    label={t('detail.messageSeller')}
+                    loading={chatMutation.isPending}
+                    onPress={() => requireAuth(() => void chatMutation.mutateAsync())}
+                  />
+                  <Button
+                    label={isSaved ? t('detail.saved') : t('detail.save')}
+                    variant="secondary"
+                    loading={favMutation.isPending}
+                    onPress={() => requireAuth(() => void favMutation.mutateAsync())}
+                  />
+                </View>
+                <Pressable
                   onPress={() =>
-                    router.push(`/${locale}/dealers/${vehicle.dealer!.slug}` as `/`)
+                    requireAuth(() => {
+                      setReportMessage(null);
+                      setReportOpen(true);
+                    })
                   }
+                >
+                  <AppText variant="caption" style={{ color: colors.sandDeep }}>
+                    {t('detail.report')}
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={styles.block}>
+              <AppText variant="title">{t('detail.overview')}</AppText>
+              <View style={[styles.specGrid, isWide && styles.specGridWide]}>
+                <Spec label={t('sell.year')} value={String(vehicle.year)} />
+                <Spec label={t('sell.trim')} value={vehicle.trim} />
+                <Spec
+                  label={t('sell.colour')}
+                  value={locale === 'ar' ? vehicle.colour_ar || vehicle.colour : vehicle.colour}
                 />
+                <Spec label={t('sell.fuel')} value={vehicle.fuel_type} />
+                <Spec label={t('sell.body')} value={vehicle.body_type} />
+                <Spec
+                  label={t('detail.doors')}
+                  value={vehicle.doors != null ? String(vehicle.doors) : null}
+                />
+                <Spec
+                  label={t('detail.seats')}
+                  value={vehicle.seats != null ? String(vehicle.seats) : null}
+                />
+                <Spec label={t('detail.engine')} value={vehicle.engine_size} />
+                <Spec
+                  label={t('detail.horsepower')}
+                  value={vehicle.horsepower != null ? String(vehicle.horsepower) : null}
+                />
+                <Spec label={t('sell.transmission')} value={vehicle.transmission} />
+                <Spec label={t('sell.mileage')} value={formatKm(vehicle.mileage_km)} />
+              </View>
+            </View>
+
+            <View style={styles.block}>
+              <AppText variant="title">{t('detail.condition')}</AppText>
+              <Spec label={t('detail.accidentHistory')} value={yesNo(vehicle.accident_history)} />
+              {vehicle.accident_details ? (
+                <AppText variant="caption">{vehicle.accident_details}</AppText>
+              ) : null}
+              <Spec label={t('detail.serviceHistory')} value={yesNo(vehicle.service_history)} />
+              {vehicle.service_history_details ? (
+                <AppText variant="caption">{vehicle.service_history_details}</AppText>
+              ) : null}
+              <Spec label={t('detail.warranty')} value={yesNo(vehicle.warranty)} />
+              {vehicle.warranty_details ? (
+                <AppText variant="caption">{vehicle.warranty_details}</AppText>
+              ) : null}
+              <Spec
+                label={t('detail.outstandingFinance')}
+                value={yesNo(vehicle.outstanding_finance)}
+              />
+              {vehicle.finance_details ? (
+                <AppText variant="caption">{vehicle.finance_details}</AppText>
               ) : null}
             </View>
+
+            <View style={styles.block}>
+              <AppText variant="title">{t('detail.description')}</AppText>
+              <AppText>
+                {locale === 'ar'
+                  ? vehicle.description_ar || vehicle.description || '—'
+                  : vehicle.description || '—'}
+              </AppText>
+            </View>
+
+            {vehicle.dealer || vehicle.listing_type === 'dealer' ? (
+              <View style={styles.block}>
+                <AppText variant="title">{t('nav.dealers')}</AppText>
+                <AppText>
+                  {vehicle.dealer?.business_name || t('browse.dealer')}
+                  {vehicle.dealer?.verified ? ` · ${t('detail.verified')}` : ''}
+                </AppText>
+                {vehicle.dealer?.slug ? (
+                  <Button
+                    label={t('detail.viewDealer')}
+                    variant="secondary"
+                    onPress={() =>
+                      router.push(`/${locale}/dealers/${vehicle.dealer!.slug}` as `/`)
+                    }
+                  />
+                ) : null}
+              </View>
+            ) : null}
+          </ScrollView>
+
+          {!isWide ? (
+            <View style={styles.stickyBar}>
+              <AppText variant="price">{formatAed(vehicle.price_aed, locale)}</AppText>
+              <Button
+                label={t('detail.messageSeller')}
+                loading={chatMutation.isPending}
+                onPress={() => requireAuth(() => void chatMutation.mutateAsync())}
+                style={{ flex: 1 }}
+              />
+            </View>
           ) : null}
-        </ScrollView>
+        </>
       )}
+
+      <Modal visible={reportOpen} animationType="slide" onRequestClose={() => setReportOpen(false)}>
+        <View style={styles.reportSheet}>
+          <AppText variant="title">{t('detail.reportTitle')}</AppText>
+          <AppText variant="caption">{t('detail.reportHint')}</AppText>
+          <View style={styles.reasonList}>
+            {REPORT_REASONS.map((r) => (
+              <Pressable
+                key={r.value}
+                onPress={() => setReportReason(r.value)}
+                style={[
+                  styles.reasonChip,
+                  reportReason === r.value && styles.reasonChipActive,
+                ]}
+              >
+                <AppText
+                  variant="label"
+                  style={{
+                    color: reportReason === r.value ? colors.paper : colors.ink,
+                  }}
+                >
+                  {t(r.labelKey)}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
+          <TextField
+            label={t('detail.reportDetails')}
+            value={reportDetails}
+            onChangeText={setReportDetails}
+            multiline
+          />
+          {reportMessage ? (
+            <AppText
+              style={{
+                color: reportMutation.isSuccess ? colors.success : colors.danger,
+              }}
+            >
+              {reportMessage}
+            </AppText>
+          ) : null}
+          <Button
+            label={t('detail.reportSubmit')}
+            loading={reportMutation.isPending}
+            onPress={() => {
+              setReportMessage(null);
+              void reportMutation.mutateAsync();
+            }}
+          />
+          <Button
+            label={t('detail.reportCancel')}
+            variant="secondary"
+            onPress={() => setReportOpen(false)}
+          />
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -296,16 +428,34 @@ const styles = StyleSheet.create({
   gallery: { gap: spacing.sm },
   stage: {
     backgroundColor: colors.line,
-    borderRadius: 4,
+    borderRadius: radii.sm,
     overflow: 'hidden',
+    position: 'relative',
   },
   mainPhoto: { width: '100%', aspectRatio: 4 / 3 },
+  dots: {
+    position: 'absolute',
+    bottom: spacing.sm,
+    alignSelf: 'center',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(247,250,251,0.45)',
+  },
+  dotActive: { backgroundColor: colors.sand },
   thumbs: { flexGrow: 0 },
   thumb: {
     width: 72,
     height: 54,
     marginEnd: spacing.sm,
-    borderRadius: 4,
+    borderRadius: radii.sm,
     opacity: 0.7,
   },
   thumbActive: {
@@ -314,7 +464,12 @@ const styles = StyleSheet.create({
     borderColor: colors.sand,
   },
   side: { gap: spacing.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
   block: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.lg,
@@ -322,9 +477,50 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.line,
   },
+  specGrid: { gap: 0 },
+  specGridWide: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
   specRow: {
     flexDirection: 'row',
     gap: spacing.md,
     paddingVertical: 6,
+    minWidth: '45%',
+    flexGrow: 1,
+  },
+  stickyBar: {
+    position: 'absolute',
+    bottom: 0,
+    start: 0,
+    end: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.paper,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  reportSheet: {
+    flex: 1,
+    backgroundColor: colors.mist,
+    padding: spacing.lg,
+    paddingTop: spacing.xxl,
+    gap: spacing.md,
+  },
+  reasonList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  reasonChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radii.sm,
+    backgroundColor: colors.paper,
+  },
+  reasonChipActive: {
+    backgroundColor: colors.tealInk,
+    borderColor: colors.tealInk,
   },
 });

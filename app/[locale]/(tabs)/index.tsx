@@ -17,9 +17,15 @@ import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { VehicleTile } from '@/src/components/VehicleTile';
 import { ErrorState } from '@/src/components/ErrorState';
+import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
 import { listDealers } from '@/src/api/dealers';
-import { colors, emirateOptions, radii, spacing } from '@/src/theme/tokens';
+import { colors, radii, spacing } from '@/src/theme/tokens';
+import {
+  browseQueryString,
+  emptyBrowseFilters,
+  type BrowseFilterState,
+} from '@/src/utils/vehicleFilters';
 import type { Locale } from '@/src/types/api';
 
 export default function HomeScreen() {
@@ -30,9 +36,8 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
 
-  const [q, setQ] = useState('');
-  const [emirate, setEmirate] = useState('');
-  const [priceMax, setPriceMax] = useState('');
+  const [draft, setDraft] = useState<BrowseFilterState>(emptyBrowseFilters);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -48,18 +53,18 @@ export default function HomeScreen() {
     queryFn: () => listVehicles({ sort: 'newest', limit: 6 }),
   });
 
+  const dealerCars = useQuery({
+    queryKey: ['vehicles', 'home-dealers'],
+    queryFn: () => listVehicles({ listing_type: 'dealer', sort: 'newest', limit: 3 }),
+  });
+
   const dealers = useQuery({
     queryKey: ['dealers', 'home'],
     queryFn: () => listDealers({ limit: 6 }),
   });
 
-  const runSearch = () => {
-    const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    if (emirate) params.set('emirate', emirate);
-    if (priceMax) params.set('price_max', priceMax);
-    const qs = params.toString();
-    router.push(`/${locale}/cars${qs ? `?${qs}` : ''}` as `/`);
+  const goBrowse = (state: BrowseFilterState = draft) => {
+    router.push(`/${locale}/cars${browseQueryString(state)}` as `/`);
   };
 
   return (
@@ -103,20 +108,20 @@ export default function HomeScreen() {
             ]}
           >
             <TextInput
-              value={q}
-              onChangeText={setQ}
+              value={draft.q}
+              onChangeText={(q) => setDraft((d) => ({ ...d, q }))}
               placeholder={t('home.searchCars')}
               placeholderTextColor={colors.muted}
               style={styles.searchInput}
               accessibilityLabel={t('home.searchCars')}
-              onSubmitEditing={runSearch}
+              onSubmitEditing={() => goBrowse()}
             />
             {isWide ? (
               <>
                 <View style={styles.divider} />
                 <TextInput
-                  value={emirate}
-                  onChangeText={setEmirate}
+                  value={draft.emirate}
+                  onChangeText={(emirate) => setDraft((d) => ({ ...d, emirate }))}
                   placeholder={t('home.emirate')}
                   placeholderTextColor={colors.muted}
                   style={styles.searchInput}
@@ -124,8 +129,8 @@ export default function HomeScreen() {
                 />
                 <View style={styles.divider} />
                 <TextInput
-                  value={priceMax}
-                  onChangeText={setPriceMax}
+                  value={draft.price_max}
+                  onChangeText={(price_max) => setDraft((d) => ({ ...d, price_max }))}
                   placeholder={t('home.priceUpTo')}
                   placeholderTextColor={colors.muted}
                   keyboardType="numeric"
@@ -134,12 +139,17 @@ export default function HomeScreen() {
                 />
               </>
             ) : null}
-            <Button label={t('home.search')} onPress={runSearch} style={styles.searchBtn} />
+            <Button label={t('home.search')} onPress={() => goBrowse()} style={styles.searchBtn} />
           </Animated.View>
 
           {!isWide ? (
-            <Pressable onPress={runSearch} style={{ marginTop: spacing.sm }}>
-              <AppText style={{ color: colors.sand }}>{t('home.openFilters')}</AppText>
+            <Pressable
+              onPress={() => setShowMobileFilters((v) => !v)}
+              style={{ marginTop: spacing.sm }}
+            >
+              <AppText style={{ color: colors.sand }}>
+                {showMobileFilters ? t('home.closeFilters') : t('home.openFilters')}
+              </AppText>
             </Pressable>
           ) : null}
 
@@ -151,14 +161,24 @@ export default function HomeScreen() {
               {t('home.sellYourCar')} →
             </AppText>
           </Pressable>
-
-          {!isWide ? (
-            <AppText variant="caption" style={{ color: 'rgba(247,250,251,0.7)', marginTop: spacing.sm }}>
-              {emirateOptions.slice(0, 3).join(' · ')}…
-            </AppText>
-          ) : null}
         </View>
       </View>
+
+      {showMobileFilters && !isWide ? (
+        <View style={styles.mobileFilterSheet}>
+          <VehicleFiltersForm
+            compact
+            title={t('browse.filters')}
+            value={draft}
+            onChange={setDraft}
+            onApply={() => {
+              setShowMobileFilters(false);
+              goBrowse();
+            }}
+            onReset={() => setDraft(emptyBrowseFilters())}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
@@ -173,16 +193,32 @@ export default function HomeScreen() {
           <ErrorState error={featured.error} onRetry={() => void featured.refetch()} />
         ) : (
           <View style={styles.grid}>
-            {(featured.data?.data ?? []).map((v) => (
-              <View key={v.id} style={styles.gridItem}>
+            {(featured.data?.data ?? []).map((v, index) => (
+              <Animated.View
+                key={v.id}
+                style={[
+                  styles.gridItem,
+                  {
+                    opacity: rise,
+                    transform: [
+                      {
+                        translateY: rise.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [12 + index * 4, 0],
+                        }),
+                      },
+                    ],
+                  },
+                ]}
+              >
                 <VehicleTile
                   vehicle={v}
                   onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
                 />
-              </View>
+              </Animated.View>
             ))}
             {!featured.isLoading && (featured.data?.data?.length ?? 0) === 0 ? (
-              <AppText muted>{t('common.apiUnavailable')}</AppText>
+              <AppText muted>{t('home.featuredEmpty')}</AppText>
             ) : null}
           </View>
         )}
@@ -200,23 +236,41 @@ export default function HomeScreen() {
         {dealers.isError ? (
           <ErrorState error={dealers.error} onRetry={() => void dealers.refetch()} />
         ) : (
-          <View style={styles.dealerRow}>
-            {(dealers.data?.data ?? []).map((d) => (
-              <Pressable
-                key={d.id}
-                onPress={() =>
-                  router.push(`/${locale}/dealers/${d.slug || d.id}` as `/`)
-                }
-                style={styles.dealerChip}
-              >
-                <AppText variant="label">{d.business_name}</AppText>
-                <AppText variant="caption">{d.emirate}</AppText>
-              </Pressable>
-            ))}
-            {!dealers.isLoading && (dealers.data?.data?.length ?? 0) === 0 ? (
-              <AppText muted>{t('dealers.empty')}</AppText>
+          <>
+            <View style={styles.dealerRow}>
+              {(dealers.data?.data ?? []).map((d) => (
+                <Pressable
+                  key={d.id}
+                  onPress={() =>
+                    router.push(`/${locale}/dealers/${d.slug || d.id}` as `/`)
+                  }
+                  style={styles.dealerChip}
+                >
+                  <AppText variant="label">{d.business_name}</AppText>
+                  <AppText variant="caption">
+                    {[d.emirate, d.verified ? t('dealers.verified') : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </AppText>
+                </Pressable>
+              ))}
+              {!dealers.isLoading && (dealers.data?.data?.length ?? 0) === 0 ? (
+                <AppText muted>{t('dealers.empty')}</AppText>
+              ) : null}
+            </View>
+            {(dealerCars.data?.data?.length ?? 0) > 0 ? (
+              <View style={[styles.grid, { marginTop: spacing.md }]}>
+                {dealerCars.data!.data.map((v) => (
+                  <View key={v.id} style={styles.gridItem}>
+                    <VehicleTile
+                      vehicle={v}
+                      onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
+                    />
+                  </View>
+                ))}
+              </View>
             ) : null}
-          </View>
+          </>
         )}
       </View>
 
@@ -294,6 +348,16 @@ const styles = StyleSheet.create({
   },
   searchBtn: {
     minHeight: 44,
+  },
+  mobileFilterSheet: {
+    marginHorizontal: spacing.md,
+    marginTop: -spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   section: {
     paddingHorizontal: spacing.md,
