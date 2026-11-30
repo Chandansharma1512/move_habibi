@@ -39,16 +39,13 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (error) throw error;
-  }, [error]);
-
-  useEffect(() => {
-    if (loaded) {
+    if (loaded || error) {
       SplashScreen.hideAsync();
     }
-  }, [loaded]);
+  }, [loaded, error]);
 
-  if (!loaded) return null;
+  // Don't block the whole app on font failure (especially web).
+  if (!loaded && !error) return null;
 
   return (
     <AppProviders>
