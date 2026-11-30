@@ -34,6 +34,10 @@ export default function AccountScreen() {
     links.unshift(
       { label: t('account.dealerProfile'), href: `/${locale}/dealer/profile` },
       { label: t('account.packages'), href: `/${locale}/dealer/packages` },
+      {
+        label: t('dealers.subscriptionTitle'),
+        href: `/${locale}/dealer/subscription`,
+      },
     );
   }
 

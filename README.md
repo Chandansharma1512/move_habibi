@@ -69,7 +69,10 @@ npx tsc --noEmit
 | `/[locale]/dealers/[slug]` | Dealer profile + inventory |
 | `/[locale]/wanted` | Wanted board |
 | `/[locale]/wanted/new` | Create wanted post (auth) |
-| `/[locale]/sell/...` | Sell wizard (details → photos → preview → payment → success) |
+| `/[locale]/sell/...` | Sell wizard: details → photos (4–15) → preview → payment (mock) → success |
+| `/[locale]/account/listings` | My Listings — status filters, edit drafts, renew |
+| `/[locale]/dealer/packages` | Dealer packages + mock subscribe |
+| `/[locale]/dealer/subscription` | Current dealer subscription |
 | `/[locale]/auth/login\|register` | Auth |
 | `/[locale]/account/*` | Account, favorites, listings, settings |
 | `/[locale]/about\|contact\|faqs\|terms\|privacy` | CMS stubs |
@@ -104,6 +107,10 @@ src/theme/           # Design tokens (charcoal / sand / teal)
 src/utils/           # Formatters + browse filter helpers
 ```
 
+## Sell wizard
+
+Private flow: **Details → Photos (4–15, watermark server-side) → Preview → Payment (AED 59 / 30 days, mock complete) → Success**. Draft id persists in AsyncStorage so sellers can resume from My Listings. Dealer `listing_type` branches payment to subscription when endpoints respond.
+
 ## Out of scope (later phases)
 
-Sell wizard polish, admin dashboard, real payment gateway, final branding assets, Wanted business rules (interim placeholders in UI).
+Admin dashboard, real payment gateway, final branding assets, dealer entitlement matrix, Wanted business rules (interim placeholders in UI).

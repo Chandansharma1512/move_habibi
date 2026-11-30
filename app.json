@@ -38,7 +38,13 @@
       ],
       "expo-secure-store",
       "expo-localization",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Move Habibi to access your photos so you can upload listing images."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
