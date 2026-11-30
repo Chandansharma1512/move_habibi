@@ -1,68 +1,210 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
+import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
 import { getConversation, markRead, sendMessage } from '@/src/api/chat';
-import { colors, spacing } from '@/src/theme/tokens';
+import { useAuth } from '@/src/providers/AuthProvider';
+import { vehicleTitle } from '@/src/utils/format';
+import { colors, radii, spacing } from '@/src/theme/tokens';
+import { ApiClientError, type ChatMessage, type Locale } from '@/src/types/api';
+
+const POLL_MS = 5000;
+
+function messageText(m: ChatMessage) {
+  return (m.body || m.message || '').trim();
+}
+
+function isMine(m: ChatMessage, userId?: string) {
+  if (typeof m.is_mine === 'boolean') return m.is_mine;
+  if (!userId) return false;
+  return m.sender_id === userId || m.user_id === userId;
+}
+
+function formatWhen(value?: string | null, locale: Locale = 'en') {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-AE' : 'en-AE', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(d);
+}
 
 export default function ChatThreadScreen() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const [text, setText] = useState('');
+  const { user } = useAuth();
+  const router = useRouter();
   const qc = useQueryClient();
+  const { locale: localeParam, id } = useLocalSearchParams<{
+    locale: string;
+    id: string;
+  }>();
+  const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const [text, setText] = useState('');
+  const [sendError, setSendError] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: ['chat', id],
+    queryKey: ['chat', 'thread', id],
     queryFn: async () => {
       const data = await getConversation(String(id));
-      void markRead(String(id));
+      try {
+        await markRead(String(id));
+        void qc.invalidateQueries({ queryKey: ['chat', 'list'] });
+      } catch {
+        /* mark-read is best-effort */
+      }
       return data;
     },
-    enabled: !!id,
+    enabled: !!id && !!user,
+    refetchInterval: user && id ? POLL_MS : false,
+    refetchOnWindowFocus: true,
+    retry: 1,
   });
 
+  const messages = useMemo(() => {
+    const list = query.data?.messages ?? [];
+    return [...list].sort((a, b) => {
+      const at = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const bt = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return at - bt;
+    });
+  }, [query.data?.messages]);
+
   const send = useMutation({
-    mutationFn: () => sendMessage(String(id), text),
-    onSuccess: () => {
+    mutationFn: () => sendMessage(String(id), text.trim()),
+    onSuccess: async () => {
       setText('');
-      void qc.invalidateQueries({ queryKey: ['chat', id] });
+      setSendError(null);
+      await qc.invalidateQueries({ queryKey: ['chat', 'thread', id] });
+      await qc.invalidateQueries({ queryKey: ['chat', 'list'] });
+    },
+    onError: (err) => {
+      setSendError(
+        err instanceof ApiClientError ? err.message : t('common.error'),
+      );
     },
   });
+
+  const title = query.data?.vehicle
+    ? vehicleTitle(query.data.vehicle as never, locale)
+    : t('chat.conversation');
+
+  if (!user) {
+    return (
+      <View style={styles.screen}>
+        <SiteHeader />
+        <View style={styles.content}>
+          <AppText muted>{t('account.guest')}</AppText>
+          <Button
+            label={t('nav.login')}
+            onPress={() => router.push(`/${locale}/auth/login` as `/`)}
+          />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('nav.messages')}</AppText>
-        {query.isLoading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : query.isError ? (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : (
-          <View style={{ gap: spacing.sm }}>
-            {(query.data?.messages as { id: string; body?: string; message?: string }[] | undefined)?.map(
-              (m) => (
-                <View key={m.id} style={styles.bubble}>
-                  <AppText>{m.body || m.message || JSON.stringify(m)}</AppText>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+      >
+        <View style={styles.threadHeader}>
+          <Pressable onPress={() => router.push(`/${locale}/messages` as `/`)}>
+            <AppText variant="caption" style={{ color: colors.tealInk }}>
+              {locale === 'ar' ? '→ ' : '← '}
+              {t('chat.backToList')}
+            </AppText>
+          </Pressable>
+          <AppText variant="title">{title}</AppText>
+          {query.data?.vehicle?.slug ? (
+            <Pressable
+              onPress={() =>
+                router.push(
+                  `/${locale}/cars/${query.data!.vehicle!.slug}` as `/`,
+                )
+              }
+            >
+              <AppText variant="caption" style={{ color: colors.tealInk }}>
+                {t('chat.viewListing')}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <ScrollView contentContainerStyle={styles.messages}>
+          {query.isLoading ? (
+            <ActivityIndicator color={colors.tealInk} />
+          ) : query.isError ? (
+            <ErrorState
+              error={query.error}
+              onRetry={() => void query.refetch()}
+            />
+          ) : messages.length === 0 ? (
+            <EmptyState message={t('chat.threadEmpty')} />
+          ) : (
+            messages.map((m) => {
+              const mine = isMine(m, user.id);
+              return (
+                <View
+                  key={m.id}
+                  style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+                >
+                  <AppText style={{ color: mine ? colors.paper : colors.ink }}>
+                    {messageText(m) || '—'}
+                  </AppText>
+                  {m.created_at ? (
+                    <AppText
+                      variant="caption"
+                      style={{
+                        color: mine ? 'rgba(247,250,251,0.7)' : colors.muted,
+                        marginTop: 4,
+                      }}
+                    >
+                      {formatWhen(m.created_at, locale)}
+                    </AppText>
+                  ) : null}
                 </View>
-              ),
-            ) ?? <AppText muted>{query.data?.last_message || '—'}</AppText>}
-          </View>
-        )}
-        <TextField value={text} onChangeText={setText} placeholder="Message" />
-        <Button
-          label="Send"
-          loading={send.isPending}
-          disabled={!text.trim()}
-          onPress={() => void send.mutateAsync()}
-        />
-      </ScrollView>
+              );
+            })
+          )}
+        </ScrollView>
+
+        <View style={styles.composer}>
+          <TextField
+            value={text}
+            onChangeText={setText}
+            placeholder={t('chat.placeholder')}
+          />
+          <Button
+            label={t('chat.send')}
+            loading={send.isPending}
+            disabled={!text.trim()}
+            onPress={() => void send.mutateAsync()}
+          />
+          {sendError ? (
+            <AppText style={{ color: colors.danger }}>{sendError}</AppText>
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -70,11 +212,40 @@ export default function ChatThreadScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   content: { padding: spacing.md, gap: spacing.md },
-  bubble: {
+  threadHeader: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    gap: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
     backgroundColor: colors.paper,
+  },
+  messages: {
     padding: spacing.md,
-    borderRadius: 4,
+    gap: spacing.sm,
+    flexGrow: 1,
+  },
+  bubble: {
+    maxWidth: '82%',
+    padding: spacing.md,
+    borderRadius: radii.md,
+  },
+  mine: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.tealInk,
+  },
+  theirs: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.paper,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
+  },
+  composer: {
+    padding: spacing.md,
+    gap: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    backgroundColor: colors.paper,
   },
 });

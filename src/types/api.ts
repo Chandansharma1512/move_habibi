@@ -271,12 +271,39 @@ export interface CmsPage {
   body_ar?: string | null;
 }
 
+export interface ChatParticipant {
+  id?: string;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+}
+
 export interface ChatConversation {
   id: string;
   vehicle_id?: string | null;
+  vehicle?: (Pick<
+    Vehicle,
+    'id' | 'slug' | 'title' | 'title_ar' | 'year' | 'primary_photo_url' | 'make' | 'model' | 'trim'
+  > & { slug?: string }) | null;
   unread_count?: number;
   last_message?: string | null;
   updated_at?: string;
+  other_user?: ChatParticipant | null;
+  participants?: ChatParticipant[];
+}
+
+export interface ChatMessage {
+  id: string;
+  body?: string | null;
+  message?: string | null;
+  sender_id?: string | null;
+  user_id?: string | null;
+  created_at?: string | null;
+  is_mine?: boolean;
+}
+
+export interface ChatThread extends ChatConversation {
+  messages?: ChatMessage[];
 }
 
 export interface PaymentRecord {
@@ -285,6 +312,47 @@ export interface PaymentRecord {
   status?: string;
   purpose?: string;
   created_at?: string;
+  vehicle_id?: string | null;
+  user_id?: string | null;
+}
+
+export interface AdminDashboard {
+  users_total?: number;
+  users_active?: number;
+  listings_total?: number;
+  listings_pending?: number;
+  listings_active?: number;
+  dealers_total?: number;
+  dealers_unverified?: number;
+  payments_total?: number;
+  payments_completed?: number;
+  reports_open?: number;
+  contact_unread?: number;
+  [key: string]: number | string | undefined;
+}
+
+export type AdminReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
+
+export interface AdminReport {
+  id: string;
+  vehicle_id?: string | null;
+  reason?: string | null;
+  details?: string | null;
+  status?: AdminReportStatus | string;
+  admin_notes?: string | null;
+  created_at?: string;
+  reporter?: ChatParticipant | null;
+}
+
+export interface AdminContactMessage {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  subject?: string | null;
+  message?: string | null;
+  created_at?: string;
+  is_read?: boolean;
 }
 
 export class ApiClientError extends Error {
