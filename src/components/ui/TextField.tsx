@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { AppText } from './AppText';
 import { colors, fonts, radii, spacing } from '@/src/theme/tokens';
@@ -6,21 +6,43 @@ import { colors, fonts, radii, spacing } from '@/src/theme/tokens';
 type Props = TextInputProps & {
   label?: string;
   error?: string;
+  hint?: string;
 };
 
-export function TextField({ label, error, style, ...rest }: Props) {
+export function TextField({ label, error, hint, style, onFocus, onBlur, ...rest }: Props) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={styles.wrap}>
-      {label ? <AppText variant="label" style={styles.label}>{label}</AppText> : null}
+      {label ? (
+        <AppText variant="overline" style={styles.label}>
+          {label}
+        </AppText>
+      ) : null}
       <TextInput
         placeholderTextColor={colors.muted}
         {...rest}
-        style={[styles.input, error ? styles.inputError : null, style]}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+        style={[
+          styles.input,
+          focused && styles.inputFocused,
+          error ? styles.inputError : null,
+          style,
+        ]}
       />
       {error ? (
         <AppText variant="caption" style={styles.error}>
           {error}
         </AppText>
+      ) : hint ? (
+        <AppText variant="caption">{hint}</AppText>
       ) : null}
     </View>
   );
@@ -28,18 +50,27 @@ export function TextField({ label, error, style, ...rest }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs, marginBottom: spacing.md },
-  label: { marginBottom: 2 },
+  label: {
+    color: colors.sandDeep,
+    marginBottom: 2,
+  },
   input: {
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.paper,
     borderRadius: radii.sm,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
     fontFamily: fonts.body,
     fontSize: 16,
     color: colors.ink,
-    minHeight: 48,
+    minHeight: 50,
+  },
+  inputFocused: {
+    borderColor: colors.sand,
+    borderWidth: 2,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
   },
   inputError: {
     borderColor: colors.danger,

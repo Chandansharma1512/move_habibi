@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.paper,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     padding: spacing.md,
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     gap: spacing.sm,
     backgroundColor: colors.paper,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     padding: spacing.md,

@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
+import { PageHeader } from '@/src/components/layout/PageHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { EmptyState } from '@/src/components/EmptyState';
@@ -18,7 +19,7 @@ import { listMyVehicles, renewVehicle } from '@/src/api/vehicles';
 import { setSellDraftId } from '@/src/features/sell/draftStore';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed, vehicleTitle } from '@/src/utils/format';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+import { colors, radii, shadows, spacing } from '@/src/theme/tokens';
 import { ApiClientError, type Locale } from '@/src/types/api';
 
 const STATUS_FILTERS = [
@@ -82,20 +83,23 @@ export default function MyListingsScreen() {
     <View style={styles.screen}>
       <SiteHeader />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerRow}>
-          <AppText variant="title">{t('account.listings')}</AppText>
-          {user ? (
-            <Button
-              label={t('nav.sell')}
-              onPress={() => {
-                void setSellDraftId(null).then(() =>
-                  router.push(`/${locale}/sell/details` as `/`),
-                );
-              }}
-              style={{ minHeight: 40, paddingVertical: 8 }}
-            />
-          ) : null}
-        </View>
+        <PageHeader
+          title={t('account.listings')}
+          eyebrow={t('brand')}
+          trailing={
+            user ? (
+              <Button
+                label={t('nav.sell')}
+                onPress={() => {
+                  void setSellDraftId(null).then(() =>
+                    router.push(`/${locale}/sell/details` as `/`),
+                  );
+                }}
+                style={{ minHeight: 40, paddingVertical: 8 }}
+              />
+            ) : null
+          }
+        />
 
         {!user ? (
           <Button
@@ -226,12 +230,6 @@ export default function MyListingsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   chips: { flexDirection: 'row', gap: spacing.sm, paddingBottom: spacing.xs },
   chip: {
     paddingHorizontal: 12,
@@ -246,10 +244,13 @@ const styles = StyleSheet.create({
     borderColor: colors.tealInk,
   },
   row: {
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
+    padding: spacing.md,
     gap: spacing.sm,
+    backgroundColor: colors.paper,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.lift,
   },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actionBtn: { minHeight: 40, paddingVertical: 8, paddingHorizontal: 12 },

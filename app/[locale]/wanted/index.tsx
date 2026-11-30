@@ -1,9 +1,11 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { EmptyState } from '@/src/components/EmptyState';
@@ -31,24 +33,34 @@ export default function WantedScreen() {
   const posts = query.data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('wanted.title')}</AppText>
-        <AppText variant="caption">{t('wanted.rulesNote')}</AppText>
-        <Button
-          label={t('wanted.new')}
-          onPress={() => router.push(`/${locale}/wanted/new` as `/`)}
+    <Screen>
+      <PageHeader
+        title={t('wanted.title')}
+        subtitle={t('wanted.rulesNote')}
+        eyebrow="Wanted board"
+        trailing={
+          <Button
+            label={t('wanted.new')}
+            onPress={() => router.push(`/${locale}/wanted/new` as `/`)}
+            style={{ minHeight: 40, paddingVertical: 8 }}
+          />
+        }
+      />
+
+      {query.isLoading ? (
+        <ActivityIndicator color={colors.tealInk} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : posts.length === 0 ? (
+        <EmptyState
+          message={t('wanted.empty')}
+          actionLabel={t('wanted.new')}
+          onAction={() => router.push(`/${locale}/wanted/new` as `/`)}
         />
-        {query.isLoading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : query.isError ? (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : posts.length === 0 ? (
-          <EmptyState message={t('wanted.empty')} />
-        ) : (
-          posts.map((w) => (
-            <View key={w.id} style={styles.row}>
+      ) : (
+        <View style={{ gap: spacing.md }}>
+          {posts.map((w) => (
+            <Surface key={w.id} elevated>
               <AppText variant="label">{w.title || w.id}</AppText>
               <AppText variant="caption">
                 {[
@@ -61,30 +73,20 @@ export default function WantedScreen() {
                   .filter(Boolean)
                   .join(' · ')}
               </AppText>
-              {w.notes ? <AppText variant="caption">{w.notes}</AppText> : null}
-            </View>
-          ))
-        )}
-        {query.hasNextPage ? (
-          <Button
-            label={t('browse.loadMore')}
-            variant="secondary"
-            loading={query.isFetchingNextPage}
-            onPress={() => void query.fetchNextPage()}
-          />
-        ) : null}
-      </ScrollView>
-    </View>
+              {w.notes ? <AppText muted>{w.notes}</AppText> : null}
+            </Surface>
+          ))}
+        </View>
+      )}
+
+      {query.hasNextPage ? (
+        <Button
+          label={t('browse.loadMore')}
+          variant="secondary"
+          loading={query.isFetchingNextPage}
+          onPress={() => void query.fetchNextPage()}
+        />
+      ) : null}
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
-  row: {
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-    gap: 4,
-  },
-});

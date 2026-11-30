@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/src/components/ui/AppText';
-import { colors, spacing } from '@/src/theme/tokens';
+import { colors, radii, spacing } from '@/src/theme/tokens';
 
 type Props = {
   title: string;
   children: React.ReactNode;
-  /** Start expanded (default true on wide layouts via parent). */
   defaultOpen?: boolean;
 };
 
-/** Collapsible section for Specs / Condition / Description on the details form. */
 export function FormSection({ title, children, defaultOpen = true }: Props) {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -21,8 +19,12 @@ export function FormSection({ title, children, defaultOpen = true }: Props) {
         onPress={() => setOpen((v) => !v)}
         style={styles.header}
       >
-        <AppText variant="label">{title}</AppText>
-        <AppText variant="caption">{open ? '▴' : '▾'}</AppText>
+        <AppText variant="overline" style={{ color: colors.sandDeep }}>
+          {title}
+        </AppText>
+        <AppText variant="caption" style={{ color: colors.tealInk }}>
+          {open ? '▴' : '▾'}
+        </AppText>
       </Pressable>
       {open ? <View style={styles.body}>{children}</View> : null}
     </View>
@@ -31,16 +33,24 @@ export function FormSection({ title, children, defaultOpen = true }: Props) {
 
 const styles = StyleSheet.create({
   wrap: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    paddingTop: spacing.sm,
-    marginBottom: spacing.sm,
+    backgroundColor: colors.paper,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.mist,
   },
-  body: { gap: 0 },
+  body: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+  },
 });

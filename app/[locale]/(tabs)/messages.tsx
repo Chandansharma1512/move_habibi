@@ -1,15 +1,11 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SiteHeader } from '@/src/components/SiteHeader';
+import { Screen } from '@/src/components/layout/Screen';
+import { PageHeader } from '@/src/components/layout/PageHeader';
+import { Surface } from '@/src/components/layout/Surface';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { EmptyState } from '@/src/components/EmptyState';
@@ -58,33 +54,36 @@ export default function MessagesScreen() {
   });
 
   return (
-    <View style={styles.screen}>
-      <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">{t('chat.title')}</AppText>
-        <AppText muted>{t('chat.listHint')}</AppText>
-        {loading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : !user ? (
-          <View style={{ gap: spacing.md }}>
-            <AppText muted>{t('account.guest')}</AppText>
-            <Button
-              label={t('nav.login')}
-              onPress={() => router.push(`/${locale}/auth/login` as `/`)}
-            />
-          </View>
-        ) : query.isLoading ? (
-          <ActivityIndicator color={colors.tealInk} />
-        ) : query.isError ? (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : (query.data?.length ?? 0) === 0 ? (
-          <EmptyState
-            message={t('chat.empty')}
-            actionLabel={t('nav.browse')}
-            onAction={() => router.push(`/${locale}/cars` as `/`)}
+    <Screen>
+      <PageHeader
+        title={t('chat.title')}
+        subtitle={t('chat.listHint')}
+        eyebrow={t('brand')}
+      />
+
+      {loading ? (
+        <ActivityIndicator color={colors.tealInk} />
+      ) : !user ? (
+        <Surface elevated>
+          <AppText muted>{t('account.guest')}</AppText>
+          <Button
+            label={t('nav.login')}
+            onPress={() => router.push(`/${locale}/auth/login` as `/`)}
           />
-        ) : (
-          query.data!.map((c) => {
+        </Surface>
+      ) : query.isLoading ? (
+        <ActivityIndicator color={colors.tealInk} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : (query.data?.length ?? 0) === 0 ? (
+        <EmptyState
+          message={t('chat.empty')}
+          actionLabel={t('nav.browse')}
+          onAction={() => router.push(`/${locale}/cars` as `/`)}
+        />
+      ) : (
+        <View style={styles.list}>
+          {query.data!.map((c) => {
             const unread = c.unread_count ?? 0;
             return (
               <Pressable
@@ -114,28 +113,26 @@ export default function MessagesScreen() {
                 </View>
               </Pressable>
             );
-          })
-        )}
-      </ScrollView>
-    </View>
+          })}
+        </View>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  list: { gap: spacing.md },
   row: {
     flexDirection: 'row',
     gap: spacing.md,
     padding: spacing.md,
     backgroundColor: colors.paper,
-    borderRadius: radii.sm,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
+    borderWidth: 1,
     borderColor: colors.line,
   },
   rowUnread: {
     borderColor: colors.sand,
-    borderWidth: 1,
   },
   rowMain: { flex: 1, gap: 4 },
   meta: { alignItems: 'flex-end', gap: spacing.sm },
