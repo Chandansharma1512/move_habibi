@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { SeoHead } from '@/src/components/SeoHead';
 import { AppText } from '@/src/components/ui/AppText';
@@ -40,7 +42,9 @@ export default function VehicleDetailScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= 900;
+  const topInset = Platform.OS === 'web' ? 0 : insets.top;
   const { locale: localeParam, slug } = useLocalSearchParams<{
     locale: string;
     slug: string;
@@ -369,7 +373,7 @@ export default function VehicleDetailScreen() {
       )}
 
       <Modal visible={reportOpen} animationType="slide" onRequestClose={() => setReportOpen(false)}>
-        <View style={styles.reportSheet}>
+        <View style={[styles.reportSheet, { paddingTop: topInset + spacing.xxl }]}>
           <AppText variant="title">{t('detail.reportTitle')}</AppText>
           <AppText variant="caption">{t('detail.reportHint')}</AppText>
           <View style={styles.reasonList}>
@@ -547,7 +551,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.mist,
     padding: spacing.lg,
-    paddingTop: spacing.xxl,
     gap: spacing.md,
   },
   reasonList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

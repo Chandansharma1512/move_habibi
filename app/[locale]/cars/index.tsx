@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { SegmentedControl } from '@/src/components/layout/SegmentedControl';
@@ -38,10 +40,12 @@ export default function BrowseScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= 900;
   const numColumns = width >= 1100 ? 3 : 2;
   const params = useLocalSearchParams();
   const locale = (params.locale === 'ar' ? 'ar' : 'en') as Locale;
+  const topInset = Platform.OS === 'web' ? 0 : insets.top;
 
   const initial = useMemo(() => filtersFromParams(params as Record<string, string | string[] | undefined>), []);
   const [draft, setDraft] = useState<BrowseFilterState>(initial);
@@ -266,7 +270,7 @@ export default function BrowseScreen() {
         animationType="slide"
         onRequestClose={() => setFiltersOpen(false)}
       >
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingTop: topInset + spacing.xl }]}>
           <View style={styles.sheetHeader}>
             <AppText variant="title">{t('browse.filters')}</AppText>
             <Pressable onPress={() => setFiltersOpen(false)}>
@@ -323,7 +327,7 @@ const styles = StyleSheet.create({
   columnWrap: { gap: spacing.lg },
   footer: { paddingTop: spacing.md, paddingBottom: spacing.lg },
   footerSpacer: { height: spacing.lg },
-  sheet: { flex: 1, backgroundColor: colors.mist, paddingTop: spacing.xl },
+  sheet: { flex: 1, backgroundColor: colors.mist },
   sheetHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

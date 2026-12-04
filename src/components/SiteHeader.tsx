@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'reac
 import { Link, usePathname, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { I18nManager } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './ui/AppText';
 import { Button } from './ui/Button';
 import { colors, fonts, layout, spacing } from '@/src/theme/tokens';
@@ -19,8 +20,11 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
   const locale = useLocaleFromPath();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= 900;
   const ink = overHero ? colors.paper : colors.ink;
+  // Expo Router zeros insets on web — native-only top clearance without web layout shift.
+  const topInset = Platform.OS === 'web' ? 0 : insets.top;
 
   const switchLocale = async (next: Locale) => {
     if (next === locale) return;
@@ -41,6 +45,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
     <View
       style={[
         styles.bar,
+        { paddingTop: topInset, height: layout.navHeight + topInset },
         overHero ? styles.barOver : styles.barSolid,
         Platform.OS === 'web' && overHero
           ? ({ backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object)
@@ -153,7 +158,6 @@ function HeaderLink({
 
 const styles = StyleSheet.create({
   bar: {
-    height: layout.navHeight,
     zIndex: 20,
   },
   barSolid: {

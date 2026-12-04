@@ -1,19 +1,41 @@
 import { Tabs } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Platform, Text, useWindowDimensions } from 'react-native';
 import { colors, fonts } from '@/src/theme/tokens';
 
-function TabGlyph({ label, color }: { label: string; color: string }) {
+type TabSymbolName = {
+  ios: 'house' | 'magnifyingglass' | 'plus' | 'envelope' | 'person';
+  android: 'home' | 'search' | 'add' | 'mail' | 'person';
+  web: 'home' | 'search' | 'add' | 'mail' | 'person';
+};
+
+function TabIcon({ name, color }: { name: TabSymbolName; color: string }) {
   return (
-    <Text
-      style={{
-        color,
-        fontSize: Platform.OS === 'web' ? 12 : 11,
-        fontFamily: fonts.bodyMedium,
-      }}
-    >
-      {label}
-    </Text>
+    <SymbolView
+      name={name}
+      tintColor={color}
+      size={22}
+      fallback={
+        <Text
+          style={{
+            color,
+            fontSize: Platform.OS === 'web' ? 12 : 11,
+            fontFamily: fonts.bodyMedium,
+          }}
+        >
+          {name.ios === 'house'
+            ? '⌂'
+            : name.ios === 'magnifyingglass'
+              ? '⌕'
+              : name.ios === 'plus'
+                ? '＋'
+                : name.ios === 'envelope'
+                  ? '✉'
+                  : '◎'}
+        </Text>
+      }
+    />
   );
 }
 
@@ -46,35 +68,60 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('nav.home'),
-          tabBarIcon: ({ color }) => <TabGlyph label="⌂" color={String(color)} />,
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              name={{ ios: 'house', android: 'home', web: 'home' }}
+              color={String(color)}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="browse"
         options={{
           title: t('nav.browse'),
-          tabBarIcon: ({ color }) => <TabGlyph label="⌕" color={String(color)} />,
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+              color={String(color)}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="sell"
         options={{
           title: t('nav.sell'),
-          tabBarIcon: ({ color }) => <TabGlyph label="＋" color={String(color)} />,
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              name={{ ios: 'plus', android: 'add', web: 'add' }}
+              color={String(color)}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="messages"
         options={{
           title: t('nav.messages'),
-          tabBarIcon: ({ color }) => <TabGlyph label="✉" color={String(color)} />,
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              name={{ ios: 'envelope', android: 'mail', web: 'mail' }}
+              color={String(color)}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="account"
         options={{
           title: t('nav.account'),
-          tabBarIcon: ({ color }) => <TabGlyph label="☺" color={String(color)} />,
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              name={{ ios: 'person', android: 'person', web: 'person' }}
+              color={String(color)}
+            />
+          ),
         }}
       />
     </Tabs>
