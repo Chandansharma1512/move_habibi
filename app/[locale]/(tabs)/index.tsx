@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { SeoHead } from '@/src/components/SeoHead';
 import { AppText } from '@/src/components/ui/AppText';
@@ -44,7 +45,9 @@ export default function HomeScreen() {
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= 900;
+  const topInset = Platform.OS === 'web' ? 0 : insets.top;
 
   const [draft, setDraft] = useState<BrowseFilterState>(emptyBrowseFilters);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -92,7 +95,13 @@ export default function HomeScreen() {
         locale={locale}
         image={heroImageUri}
       />
-      <View style={[styles.hero, isWide && styles.heroWide]}>
+      <View
+        style={[
+          styles.hero,
+          { paddingTop: layout.navHeight + topInset },
+          isWide && styles.heroWide,
+        ]}
+      >
         <Image
           source={{ uri: heroImageUri }}
           style={StyleSheet.absoluteFill}
@@ -483,7 +492,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   hero: {
     minHeight: 560,
-    paddingTop: layout.navHeight,
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.md,
     justifyContent: 'flex-end',
