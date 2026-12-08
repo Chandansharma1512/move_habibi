@@ -113,6 +113,8 @@ export interface VehiclePhoto {
   id: string;
   url: string;
   sort_order?: number;
+  is_primary?: boolean;
+  thumbnail_url?: string | null;
 }
 
 export interface Vehicle {
