@@ -15,21 +15,37 @@ import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
-import { listMyVehicles, renewVehicle } from '@/src/api/vehicles';
+import {
+  completeVehiclePayment,
+  listMyVehicles,
+  renewVehicle,
+} from '@/src/api/vehicles';
+import { extractPaymentId } from '@/src/api/paymentId';
+import { listMyPayments } from '@/src/api/payments';
 import { setSellDraftId } from '@/src/features/sell/draftStore';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed, vehicleTitle } from '@/src/utils/format';
 import { colors, radii, shadows, spacing } from '@/src/theme/tokens';
 import { ApiClientError, type Locale } from '@/src/types/api';
 
+/** Values sent to API status filters (must match live enum). */
 const STATUS_FILTERS = [
   '',
   'draft',
-  'pending',
+  'pending_approval',
+  'pending_payment',
   'active',
   'rejected',
   'expired',
 ] as const;
+
+function isEditableStatus(status: string) {
+  return ['draft', 'pending_approval', 'pending', 'rejected'].includes(status);
+}
+
+function isRenewableStatus(status: string) {
+  return ['expired', 'active'].includes(status);
+}
 
 export default function MyListingsScreen() {
   const { t, i18n } = useTranslation();
@@ -55,9 +71,53 @@ export default function MyListingsScreen() {
   });
 
   const renew = useMutation({
-    mutationFn: (id: string) => renewVehicle(id),
+    mutationFn: async (id: string) => {
+      const result = await renewVehicle(id);
+      const paymentId = extractPaymentId(result);
+      if (!paymentId) {
+        throw new ApiClientError(t('listings.paymentMissing'), 400, null, 'payment_missing');
+      }
+      await completeVehiclePayment(String(paymentId));
+      return result;
+    },
     onSuccess: async () => {
-      setActionOk(t('listings.renewOk'));
+      setActionOk(t('listings.renewPaidOk'));
+      setActionError(null);
+      await qc.invalidateQueries({ queryKey: ['my-vehicles'] });
+    },
+    onError: (err) => {
+      setActionOk(null);
+      setActionError(err instanceof ApiClientError ? err.message : t('common.error'));
+    },
+  });
+
+  const completePay = useMutation({
+    mutationFn: async (vehicleId: string) => {
+      const payments = await listMyPayments();
+      const pending = (payments ?? []).find(
+        (p) =>
+          p.vehicle_id === vehicleId &&
+          String(p.status || '').toLowerCase() === 'pending',
+      );
+      if (!pending?.id) {
+        // Renew again to mint a fresh pending payment if history lookup fails.
+        const result = await renewVehicle(vehicleId);
+        const paymentId = extractPaymentId(result);
+        if (!paymentId) {
+          throw new ApiClientError(
+            t('listings.paymentMissing'),
+            400,
+            null,
+            'payment_missing',
+          );
+        }
+        await completeVehiclePayment(String(paymentId));
+        return;
+      }
+      await completeVehiclePayment(String(pending.id));
+    },
+    onSuccess: async () => {
+      setActionOk(t('listings.payOk'));
       setActionError(null);
       await qc.invalidateQueries({ queryKey: ['my-vehicles'] });
     },
@@ -74,7 +134,8 @@ export default function MyListingsScreen() {
 
   const statusLabel = (s: string) => {
     if (!s) return t('listings.filterAll');
-    const key = `listings.status_${s}` as const;
+    const normalized = s === 'pending' ? 'pending_approval' : s;
+    const key = `listings.status_${normalized}` as const;
     const translated = t(key);
     return translated === key ? s : translated;
   };
@@ -150,13 +211,16 @@ export default function MyListingsScreen() {
             ) : (
               query.data!.data.map((v) => {
                 const st = (v.status || 'draft').toLowerCase();
-                const canEdit = ['draft', 'pending', 'rejected'].includes(st);
-                const canRenew = ['expired', 'active'].includes(st);
+                const canEdit = isEditableStatus(st);
+                const canRenew = isRenewableStatus(st);
+                const needsPay = st === 'pending_payment';
+                const canPreview =
+                  st === 'draft' || st === 'pending_approval' || st === 'pending';
                 return (
                   <View key={v.id} style={styles.row}>
                     <Pressable
                       onPress={() => {
-                        if (v.slug) {
+                        if (v.slug && st === 'active') {
                           router.push(`/${locale}/cars/${v.slug}` as `/`);
                         } else if (canEdit) {
                           void resumeEdit(v.id);
@@ -180,7 +244,7 @@ export default function MyListingsScreen() {
                           style={styles.actionBtn}
                         />
                       ) : null}
-                      {st === 'draft' || st === 'pending' ? (
+                      {canPreview ? (
                         <Button
                           label={t('sell.preview')}
                           variant="ghost"
@@ -199,6 +263,18 @@ export default function MyListingsScreen() {
                           onPress={() =>
                             router.push(`/${locale}/cars/${v.slug}` as `/`)
                           }
+                          style={styles.actionBtn}
+                        />
+                      ) : null}
+                      {needsPay ? (
+                        <Button
+                          label={t('listings.completePayment')}
+                          loading={completePay.isPending}
+                          onPress={() => {
+                            setActionOk(null);
+                            setActionError(null);
+                            void completePay.mutateAsync(v.id);
+                          }}
                           style={styles.actionBtn}
                         />
                       ) : null}

@@ -26,7 +26,10 @@ export function SeoHead({
   type = 'website',
 }: Props) {
   const siteUrl = getSiteUrl();
-  const fullTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+  const safeTitle = (title ?? '').trim() || SITE_NAME;
+  const fullTitle = safeTitle.includes(SITE_NAME)
+    ? safeTitle
+    : `${safeTitle} · ${SITE_NAME}`;
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const canonical = siteUrl ? `${siteUrl}${cleanPath}` : cleanPath;
   const enHref = siteUrl ? `${siteUrl}${localePath(cleanPath, 'en')}` : localePath(cleanPath, 'en');

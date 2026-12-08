@@ -79,7 +79,25 @@ export default function VehicleDetailScreen() {
       if (isSaved) await removeFavorite(vehicle.id);
       else await addFavorite(vehicle.id);
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['favorites'] }),
+    onMutate: async () => {
+      if (!vehicle) return;
+      await qc.cancelQueries({ queryKey: ['favorites'] });
+      const previous = qc.getQueryData<typeof favorites.data>(['favorites']);
+      const current = previous ?? [];
+      if (isSaved) {
+        qc.setQueryData(
+          ['favorites'],
+          current.filter((v) => v.id !== vehicle.id),
+        );
+      } else {
+        qc.setQueryData(['favorites'], [...current, vehicle]);
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) qc.setQueryData(['favorites'], ctx.previous);
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['favorites'] }),
   });
 
   const chatMutation = useMutation({

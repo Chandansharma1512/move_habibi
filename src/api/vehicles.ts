@@ -73,10 +73,18 @@ export function completeVehiclePayment(paymentId: string) {
 }
 
 export function renewVehicle(id: string) {
-  return apiRequest<unknown>(`/vehicles/${id}/renew`, {
+  return apiRequest<{
+    paymentId?: string;
+    payment_id?: string;
+    payment?: { id?: string };
+    vehicle?: Vehicle;
+  }>(`/vehicles/${id}/renew`, {
     method: 'POST',
     auth: true,
-  });
+  }).then((data) => ({
+    ...data,
+    vehicle: data.vehicle ? normalizeVehicle(data.vehicle) : data.vehicle,
+  }));
 }
 
 export function listMyVehicles(params?: { status?: string; page?: number; limit?: number }) {

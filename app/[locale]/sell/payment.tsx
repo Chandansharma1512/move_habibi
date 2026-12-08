@@ -13,22 +13,10 @@ import {
   hydrateSellDraftId,
 } from '@/src/features/sell/draftStore';
 import { completeVehiclePayment, previewVehicle, submitVehicle } from '@/src/api/vehicles';
+import { extractPaymentId } from '@/src/api/paymentId';
 import { getMySubscription } from '@/src/api/dealers';
 import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors, radii, spacing } from '@/src/theme/tokens';
-
-function extractPaymentId(submitted: {
-  paymentId?: string;
-  payment_id?: string;
-  payment?: { id?: string };
-}): string | null {
-  return (
-    submitted.paymentId ||
-    submitted.payment_id ||
-    submitted.payment?.id ||
-    null
-  );
-}
 
 export default function SellPaymentScreen() {
   const { t } = useTranslation();
@@ -68,7 +56,7 @@ export default function SellPaymentScreen() {
     mutationFn: async () => {
       if (!draftId) throw new Error('Missing draft');
       const submitted = await submitVehicle(draftId);
-      const paymentId = extractPaymentId(submitted as Parameters<typeof extractPaymentId>[0]);
+      const paymentId = extractPaymentId(submitted);
 
       // Dealer listings may be covered by subscription — no payment id.
       if (!paymentId) {

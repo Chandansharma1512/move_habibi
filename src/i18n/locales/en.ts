@@ -200,9 +200,15 @@ export const en = {
     edit: 'Edit',
     renew: 'Renew',
     renewOk: 'Renewal requested.',
+    renewPaidOk: 'Renewal paid — awaiting approval.',
+    completePayment: 'Complete payment',
+    payOk: 'Payment completed — awaiting approval.',
+    paymentMissing: 'Payment could not be started. Please try again.',
     viewPublic: 'View public',
     status_draft: 'Draft',
     status_pending: 'Pending',
+    status_pending_approval: 'Pending approval',
+    status_pending_payment: 'Pending payment',
     status_active: 'Active',
     status_rejected: 'Rejected',
     status_expired: 'Expired',
@@ -358,6 +364,7 @@ export const en = {
     entitlementPlaceholder:
       'Entitlement details (listing slots, featured placement) are placeholders until confirmed.',
     mockPaymentNote: 'Subscribe uses the mock payment complete endpoint in staging.',
+    paymentMissing: 'Subscription payment could not be started. Please try again.',
     subscribe: 'Subscribe (mock)',
     viewSubscription: 'View subscription',
     subscriptionTitle: 'Dealer subscription',
@@ -379,6 +386,7 @@ export const en = {
   favorites: {
     title: 'Favorites',
     empty: 'No saved cars yet.',
+    remove: 'Remove',
   },
   cms: {
     about: 'About Us',

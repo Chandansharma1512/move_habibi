@@ -27,11 +27,21 @@ export default function AdminListingsScreen() {
   const qc = useQueryClient();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
-  const [status, setStatus] = useState('pending');
+  const [status, setStatus] = useState('pending_approval');
   const [listingType, setListingType] = useState('');
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const canModerate = (listingStatus?: string | null) => {
+    const st = String(listingStatus || '').toLowerCase();
+    return (
+      st === 'pending_approval' ||
+      st === 'pending' ||
+      st === 'draft' ||
+      st === 'pending_payment'
+    );
+  };
 
   const query = useQuery({
     queryKey: ['admin', 'listings', status, listingType],
@@ -87,7 +97,14 @@ export default function AdminListingsScreen() {
           clearable
           clearLabel={t('listings.filterAll')}
           options={[
-            { value: 'pending', label: t('listings.status_pending') },
+            {
+              value: 'pending_approval',
+              label: t('listings.status_pending_approval'),
+            },
+            {
+              value: 'pending_payment',
+              label: t('listings.status_pending_payment'),
+            },
             { value: 'active', label: t('listings.status_active') },
             { value: 'rejected', label: t('listings.status_rejected') },
             { value: 'expired', label: t('listings.status_expired') },
@@ -130,7 +147,7 @@ export default function AdminListingsScreen() {
                   onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
                 />
               ) : null}
-              {v.status === 'pending' || v.status === 'draft' ? (
+              {canModerate(v.status) ? (
                 <Button
                   label={t('admin.approve')}
                   style={styles.compact}
