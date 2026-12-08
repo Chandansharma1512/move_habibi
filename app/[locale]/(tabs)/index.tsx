@@ -491,14 +491,14 @@ function SearchField({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   hero: {
-    minHeight: 560,
-    paddingBottom: spacing.xxl,
+    minHeight: 540,
+    paddingBottom: spacing.xl,
     paddingHorizontal: spacing.md,
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
   heroWide: {
-    minHeight: 640,
+    minHeight: 620,
     paddingHorizontal: spacing.lg,
   },
   heroContent: {
@@ -534,11 +534,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.heroSearchBg,
     borderRadius: radii.sm,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(196,165,116,0.35)',
   },
   searchRowWide: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    minHeight: 64,
+    minHeight: 68,
   },
   searchRowMobile: {
     padding: spacing.sm,
@@ -551,6 +553,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     backgroundColor: colors.paper,
     borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   field: {
     paddingHorizontal: 14,
@@ -571,8 +575,8 @@ const styles = StyleSheet.create({
   searchBtn: {
     alignSelf: 'stretch',
     borderRadius: 0,
-    paddingHorizontal: 28,
-    minWidth: 120,
+    paddingHorizontal: 32,
+    minWidth: 132,
   },
   heroLink: {
     marginTop: spacing.md,
@@ -596,7 +600,7 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.section,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   sectionWide: {
     maxWidth: layout.max,
@@ -612,17 +616,18 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.lg,
+    gap: spacing.tile,
   },
   gridItem: {
-    width: '47%',
-    minWidth: 150,
-    maxWidth: 320,
+    width: '48%',
+    minWidth: 148,
+    maxWidth: 360,
+    flexGrow: 1,
   },
   gridItemWide: {
-    width: '22%',
-    minWidth: 200,
-    maxWidth: 260,
+    width: '23.5%',
+    minWidth: 210,
+    maxWidth: 280,
     flexGrow: 1,
   },
   dealerRow: {

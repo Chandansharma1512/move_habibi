@@ -44,10 +44,10 @@ const variantStyle: Record<Variant, TextStyle> = {
     color: colors.ink,
   },
   price: {
-    fontFamily: fonts.bodySemi,
-    fontSize: 18,
-    lineHeight: 24,
-    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 20,
+    lineHeight: 26,
+    color: colors.price,
     fontVariant: ['tabular-nums'],
   },
   overline: {

@@ -1,23 +1,29 @@
 /**
  * Move Habibi design tokens — charcoal / desert-sand / teal-ink.
- * From docs/design-homepage.md
+ * Marketplace density tuned toward UAE classifieds energy (Dubizzle-like)
+ * while keeping desert-dusk brand identity.
  */
 export const colors = {
   ink: '#0B1215',
   inkSoft: '#1A2429',
   sand: '#C4A574',
   sandDeep: '#9A7B4F',
-  mist: '#E8EEF0',
+  mist: '#E6ECF0',
   paper: '#F7FAFB',
   tealInk: '#0E3D45',
   tealBright: '#1A6B76',
   line: '#D3DCE0',
   danger: '#9B2C2C',
   success: '#1F6B4A',
-  muted: 'rgba(11, 18, 21, 0.6)',
+  muted: 'rgba(11, 18, 21, 0.62)',
   overlay: 'rgba(11, 18, 21, 0.55)',
-  heroSearchBg: 'rgba(247, 250, 251, 0.94)',
+  heroSearchBg: 'rgba(247, 250, 251, 0.96)',
   glass: 'rgba(11, 18, 21, 0.35)',
+  /** Strong commercial price accent — teal-ink, not marketplace red clone */
+  price: '#0E3D45',
+  chipBg: '#EEF3F5',
+  chipActive: '#0E3D45',
+  cardBorder: '#C9D4D9',
 } as const;
 
 export const fonts = {
@@ -39,7 +45,9 @@ export const spacing = {
   lg: 24,
   xl: 32,
   xxl: 48,
-  section: 56,
+  section: 48,
+  /** Tighter gaps for dense listing grids */
+  tile: 12,
 } as const;
 
 export const radii = {
@@ -49,8 +57,9 @@ export const radii = {
 } as const;
 
 export const layout = {
-  max: 1100,
+  max: 1180,
   navHeight: 64,
+  filterCol: 280,
 } as const;
 
 export const shadows = {
@@ -63,10 +72,17 @@ export const shadows = {
   },
   lift: {
     shadowColor: '#0B1215',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  card: {
+    shadowColor: '#0B1215',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
 } as const;
 

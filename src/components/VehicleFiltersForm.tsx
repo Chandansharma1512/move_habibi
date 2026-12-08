@@ -22,6 +22,8 @@ type Props = {
   onReset: () => void;
   /** Compact hero-style subset (make / model / emirate / price) */
   compact?: boolean;
+  /** Emphasize Apply as primary marketplace CTA */
+  stickyActions?: boolean;
   title?: string;
 };
 
@@ -31,6 +33,7 @@ export function VehicleFiltersForm({
   onApply,
   onReset,
   compact,
+  stickyActions,
   title,
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -218,8 +221,8 @@ export function VehicleFiltersForm({
         </>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button label={t('browse.apply')} onPress={onApply} />
+      <View style={[styles.actions, stickyActions && styles.actionsSticky]}>
+        <Button label={t('browse.apply')} onPress={onApply} style={styles.applyBtn} />
         <Button label={t('browse.reset')} variant="secondary" onPress={onReset} />
       </View>
     </View>
@@ -231,4 +234,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
+  actionsSticky: {
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+  },
+  applyBtn: {
+    minHeight: 52,
+  },
 });

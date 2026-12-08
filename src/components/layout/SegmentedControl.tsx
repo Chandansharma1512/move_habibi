@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/src/components/ui/AppText';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+import { colors, radii } from '@/src/theme/tokens';
 
 export function SegmentedControl<T extends string>({
   options,
@@ -24,7 +24,10 @@ export function SegmentedControl<T extends string>({
           >
             <AppText
               variant="label"
-              style={{ color: active ? colors.paper : colors.ink }}
+              style={{
+                color: active ? colors.paper : colors.ink,
+                fontSize: 13,
+              }}
             >
               {opt.label}
             </AppText>
@@ -39,20 +42,19 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
-    backgroundColor: colors.paper,
-    padding: 4,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    gap: 6,
     alignSelf: 'flex-start',
   },
   item: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
     borderRadius: radii.sm,
+    backgroundColor: colors.chipBg,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   itemActive: {
-    backgroundColor: colors.tealInk,
+    backgroundColor: colors.chipActive,
+    borderColor: colors.chipActive,
   },
 });
