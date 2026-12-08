@@ -202,9 +202,15 @@ export const ar: TranslationKeys = {
     edit: 'تعديل',
     renew: 'تجديد',
     renewOk: 'تم طلب التجديد.',
+    renewPaidOk: 'تم دفع التجديد — بانتظار الموافقة.',
+    completePayment: 'إكمال الدفع',
+    payOk: 'تم الدفع — بانتظار الموافقة.',
+    paymentMissing: 'تعذر بدء الدفع. حاول مرة أخرى.',
     viewPublic: 'عرض عام',
     status_draft: 'مسودة',
     status_pending: 'قيد المراجعة',
+    status_pending_approval: 'بانتظار الموافقة',
+    status_pending_payment: 'بانتظار الدفع',
     status_active: 'نشط',
     status_rejected: 'مرفوض',
     status_expired: 'منتهٍ',
@@ -360,6 +366,7 @@ export const ar: TranslationKeys = {
     entitlementPlaceholder:
       'تفاصيل الاستحقاقات (خانات الإعلان، التمييز) مؤقتة حتى التأكيد.',
     mockPaymentNote: 'الاشتراك يستخدم إكمال الدفع التجريبي في بيئة التجربة.',
+    paymentMissing: 'تعذر بدء دفع الاشتراك. حاول مرة أخرى.',
     subscribe: 'اشترك (تجريبي)',
     viewSubscription: 'عرض الاشتراك',
     subscriptionTitle: 'اشتراك المعرض',
@@ -381,6 +388,7 @@ export const ar: TranslationKeys = {
   favorites: {
     title: 'المفضلة',
     empty: 'لا سيارات محفوظة بعد.',
+    remove: 'إزالة',
   },
   cms: {
     about: 'عنّا',

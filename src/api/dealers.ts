@@ -38,10 +38,16 @@ export function getMySubscription() {
 }
 
 export function subscribe(packageId: string) {
-  return apiRequest<{ paymentId?: string; payment_id?: string }>(
-    '/dealers/me/subscribe',
-    { method: 'POST', body: { package_id: packageId }, auth: true },
-  );
+  return apiRequest<{
+    paymentId?: string;
+    payment_id?: string;
+    payment?: { id?: string };
+    subscription?: { payment_id?: string; id?: string; status?: string };
+  }>('/dealers/me/subscribe', {
+    method: 'POST',
+    body: { package_id: packageId },
+    auth: true,
+  });
 }
 
 export function completeDealerPayment(paymentId: string) {

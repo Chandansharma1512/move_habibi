@@ -1,4 +1,5 @@
 import { apiRequest, apiRequestWithMeta, toQuery } from './client';
+import { normalizeVehicle, normalizeVehicles } from './normalizeVehicle';
 import type {
   AdminContactMessage,
   AdminDashboard,
@@ -39,14 +40,17 @@ export function listAdminListings(params?: {
 }) {
   return apiRequestWithMeta<Vehicle[]>(`/admin/listings${toQuery(params ?? {})}`, {
     auth: true,
-  });
+  }).then((result) => ({
+    ...result,
+    data: normalizeVehicles(result.data),
+  }));
 }
 
 export function approveListing(id: string) {
   return apiRequest<Vehicle>(`/admin/listings/${id}/approve`, {
     method: 'POST',
     auth: true,
-  });
+  }).then(normalizeVehicle);
 }
 
 export function rejectListing(id: string, reason?: string) {
@@ -54,7 +58,7 @@ export function rejectListing(id: string, reason?: string) {
     method: 'POST',
     body: reason ? { reason } : {},
     auth: true,
-  });
+  }).then(normalizeVehicle);
 }
 
 export function expireDueListings() {

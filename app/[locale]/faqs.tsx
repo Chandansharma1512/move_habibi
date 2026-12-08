@@ -42,16 +42,22 @@ export default function FaqsScreen() {
         </Surface>
       ) : (
         <View style={{ gap: spacing.md }}>
-          {query.data!.map((faq) => (
-            <Surface key={faq.id} elevated>
-              <AppText variant="label">
-                {isAr ? faq.question_ar || faq.question : faq.question}
-              </AppText>
-              <AppText muted style={{ lineHeight: 22 }}>
-                {isAr ? faq.answer_ar || faq.answer : faq.answer}
-              </AppText>
-            </Surface>
-          ))}
+          {query.data!.map((faq) => {
+            const question = isAr
+              ? faq.question_ar || faq.question || faq.question_en || ''
+              : faq.question || faq.question_en || '';
+            const answer = isAr
+              ? faq.answer_ar || faq.answer || faq.answer_en || ''
+              : faq.answer || faq.answer_en || '';
+            return (
+              <Surface key={faq.id} elevated>
+                <AppText variant="label">{question}</AppText>
+                <AppText muted style={{ lineHeight: 22 }}>
+                  {answer}
+                </AppText>
+              </Surface>
+            );
+          })}
         </View>
       )}
     </Screen>

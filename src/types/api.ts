@@ -263,6 +263,10 @@ export interface FaqItem {
   answer: string;
   answer_ar?: string | null;
   category?: string | null;
+  /** Live API field — prefer `question` after normalize. */
+  question_en?: string | null;
+  /** Live API field — prefer `answer` after normalize. */
+  answer_en?: string | null;
 }
 
 export interface CmsPage {
@@ -271,6 +275,18 @@ export interface CmsPage {
   title_ar?: string | null;
   body: string;
   body_ar?: string | null;
+  /** Live API field — prefer `title` after normalize. */
+  title_en?: string | null;
+  /** Live API field — prefer `body` after normalize. */
+  content_en?: string | null;
+  content_ar?: string | null;
+}
+
+export interface FavoriteRow {
+  id: string;
+  vehicle_id?: string;
+  vehicle?: Vehicle | null;
+  created_at?: string;
 }
 
 export interface ChatParticipant {

@@ -33,16 +33,23 @@ export function CmsPageScreen({
   });
 
   const isAr = locale === 'ar' || i18n.language === 'ar';
-  const title = query.data
-    ? isAr
-      ? query.data.title_ar || query.data.title
-      : query.data.title
-    : fallbackTitle;
+  const title =
+    (query.data
+      ? isAr
+        ? query.data.title_ar || query.data.title || query.data.title_en
+        : query.data.title || query.data.title_en
+      : null) ||
+    fallbackTitle ||
+    t('brand');
 
   const bodyText = query.data
     ? isAr
-      ? query.data.body_ar || query.data.body
-      : query.data.body
+      ? query.data.body_ar ||
+        query.data.content_ar ||
+        query.data.body ||
+        query.data.content_en ||
+        ''
+      : query.data.body || query.data.content_en || ''
     : '';
   const description =
     bodyText?.replace(/\s+/g, ' ').trim().slice(0, 160) || t('supportLine');

@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -18,7 +18,7 @@ import { VehicleTile } from '@/src/components/VehicleTile';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ErrorState } from '@/src/components/ErrorState';
 import { SeoHead } from '@/src/components/SeoHead';
-import { listFavorites } from '@/src/api/favorites';
+import { listFavorites, removeFavorite } from '@/src/api/favorites';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { colors, layout, spacing } from '@/src/theme/tokens';
 import type { Locale, Vehicle } from '@/src/types/api';
@@ -27,6 +27,7 @@ export default function FavoritesScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const router = useRouter();
+  const qc = useQueryClient();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
   const numColumns = isWide ? 3 : 2;
@@ -39,17 +40,43 @@ export default function FavoritesScreen() {
     enabled: !!user,
   });
 
+  const unfavorite = useMutation({
+    mutationFn: (vehicleId: string) => removeFavorite(vehicleId),
+    onMutate: async (vehicleId) => {
+      await qc.cancelQueries({ queryKey: ['favorites'] });
+      const previous = qc.getQueryData<Vehicle[]>(['favorites']);
+      qc.setQueryData<Vehicle[]>(['favorites'], (curr) =>
+        (curr ?? []).filter((v) => v.id !== vehicleId),
+      );
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.previous) qc.setQueryData(['favorites'], ctx.previous);
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['favorites'] }),
+  });
+
   const renderItem = useCallback(
     ({ item, index }: { item: Vehicle; index: number }) => (
       <View style={styles.item}>
         <VehicleTile
           vehicle={item}
           placeholderIndex={index}
-          onPress={() => router.push(`/${locale}/cars/${item.slug}` as `/`)}
+          onPress={() => {
+            if (!item.slug) return;
+            router.push(`/${locale}/cars/${item.slug}` as `/`);
+          }}
+        />
+        <Button
+          label={t('favorites.remove')}
+          variant="ghost"
+          style={styles.removeBtn}
+          loading={unfavorite.isPending && unfavorite.variables === item.id}
+          onPress={() => void unfavorite.mutateAsync(item.id)}
         />
       </View>
     ),
-    [locale, router],
+    [locale, router, t, unfavorite.isPending, unfavorite.variables],
   );
 
   const list = query.data ?? [];
@@ -133,5 +160,6 @@ const styles = StyleSheet.create({
   },
   headerBlock: { gap: spacing.lg, marginBottom: spacing.sm },
   columnWrap: { gap: spacing.lg },
-  item: { flex: 1, minWidth: 150, maxWidth: 300 },
+  item: { flex: 1, minWidth: 150, maxWidth: 300, gap: spacing.xs },
+  removeBtn: { minHeight: 36, paddingVertical: 6 },
 });

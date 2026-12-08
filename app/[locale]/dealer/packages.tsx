@@ -13,6 +13,7 @@ import {
   listPackages,
   subscribe,
 } from '@/src/api/dealers';
+import { extractPaymentId } from '@/src/api/paymentId';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed } from '@/src/utils/format';
 import { colors, radii, spacing } from '@/src/theme/tokens';
@@ -36,8 +37,11 @@ export default function DealerPackagesScreen() {
   const buy = useMutation({
     mutationFn: async (packageId: string) => {
       const result = await subscribe(packageId);
-      const paymentId = result.paymentId || result.payment_id;
-      if (paymentId) await completeDealerPayment(String(paymentId));
+      const paymentId = extractPaymentId(result);
+      if (!paymentId) {
+        throw new ApiClientError(t('dealers.paymentMissing'), 400, null, 'payment_missing');
+      }
+      await completeDealerPayment(String(paymentId));
       return result;
     },
     onSuccess: async () => {
