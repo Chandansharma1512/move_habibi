@@ -64,7 +64,7 @@ export default function SellPhotosScreen() {
     mutationFn: async (assets: ImagePicker.ImagePickerAsset[]) => {
       if (!draftId) throw new Error('Missing draft');
       const formData = new FormData();
-      appendPhotosToFormData(formData, assets);
+      await appendPhotosToFormData(formData, assets);
       return uploadPhotos(draftId, formData);
     },
     onSuccess: async () => {
