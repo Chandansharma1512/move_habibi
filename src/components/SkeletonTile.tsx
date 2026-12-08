@@ -34,21 +34,32 @@ export function SkeletonTile() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minWidth: 160, gap: spacing.sm },
+  wrap: {
+    flex: 1,
+    minWidth: 148,
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+    gap: spacing.sm,
+    paddingBottom: 12,
+  },
   image: {
     width: '100%',
-    aspectRatio: 3 / 2,
-    borderRadius: radii.sm,
+    aspectRatio: 4 / 3,
     backgroundColor: colors.line,
   },
   line: {
-    height: 14,
+    height: 16,
     borderRadius: 3,
     backgroundColor: colors.line,
+    marginHorizontal: 12,
   },
   lineShort: {
     height: 12,
     borderRadius: 3,
     backgroundColor: colors.line,
+    marginHorizontal: 12,
   },
 });

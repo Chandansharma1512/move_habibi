@@ -230,30 +230,42 @@ export default function VehicleDetailScreen() {
               </View>
 
               <View style={[styles.side, isWide && { flex: 1 }]}>
-                <AppText variant="title">
-                  {vehicleTitle(vehicle, i18n.language === 'ar' ? 'ar' : 'en')}
-                </AppText>
-                <AppText variant="price" style={{ fontSize: 28 }}>
+                <View style={styles.listingChip}>
+                  <AppText variant="overline" style={styles.listingChipText}>
+                    {vehicle.listing_type === 'dealer'
+                      ? t('browse.dealer')
+                      : t('detail.privateSeller')}
+                  </AppText>
+                </View>
+                <AppText variant="price" style={styles.detailPrice}>
                   {formatAed(vehicle.price_aed, locale)}
                 </AppText>
-                <AppText variant="caption">
+                <AppText variant="title" style={styles.detailTitle}>
+                  {vehicleTitle(vehicle, i18n.language === 'ar' ? 'ar' : 'en')}
+                </AppText>
+                <View style={styles.metaChips}>
                   {[
-                    vehicle.emirate,
+                    vehicle.year ? String(vehicle.year) : null,
                     formatKm(vehicle.mileage_km),
+                    vehicle.emirate,
                     vehicle.transmission,
-                    vehicle.listing_type === 'dealer'
-                      ? t('browse.dealer')
-                      : t('detail.privateSeller'),
                   ]
                     .filter(Boolean)
-                    .join(' · ')}
-                </AppText>
+                    .map((part) => (
+                      <View key={String(part)} style={styles.metaChip}>
+                        <AppText variant="caption" style={styles.metaChipText}>
+                          {part}
+                        </AppText>
+                      </View>
+                    ))}
+                </View>
 
                 <View style={styles.actions}>
                   <Button
                     label={t('detail.messageSeller')}
                     loading={chatMutation.isPending}
                     onPress={() => requireAuth(() => void chatMutation.mutateAsync())}
+                    style={styles.messageBtn}
                   />
                   <Button
                     label={isSaved ? t('detail.saved') : t('detail.save')}
@@ -462,11 +474,11 @@ const styles = StyleSheet.create({
   gallery: { gap: spacing.sm },
   stage: {
     backgroundColor: colors.inkSoft,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     overflow: 'hidden',
     position: 'relative',
   },
-  mainPhoto: { width: '100%', aspectRatio: 4 / 3 },
+  mainPhoto: { width: '100%', aspectRatio: 16 / 10 },
   dots: {
     position: 'absolute',
     bottom: spacing.sm,
@@ -500,10 +512,52 @@ const styles = StyleSheet.create({
   side: {
     gap: spacing.sm,
     backgroundColor: colors.paper,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: spacing.lg,
+  },
+  listingChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.chipBg,
+    borderRadius: radii.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: spacing.lg,
+  },
+  listingChipText: {
+    color: colors.tealInk,
+    letterSpacing: 0.8,
+  },
+  detailPrice: {
+    fontSize: 32,
+    lineHeight: 38,
+    color: colors.price,
+    marginTop: 4,
+  },
+  detailTitle: {
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  metaChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  metaChip: {
+    backgroundColor: colors.chipBg,
+    borderRadius: radii.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  metaChipText: {
+    color: colors.ink,
+    fontSize: 12,
   },
   actions: {
     flexDirection: 'row',
@@ -511,13 +565,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
+  messageBtn: {
+    flexGrow: 1,
+    minWidth: 160,
+    minHeight: 52,
+  },
   block: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
     padding: spacing.lg,
     gap: spacing.sm,
     backgroundColor: colors.paper,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.line,
   },
@@ -529,9 +588,11 @@ const styles = StyleSheet.create({
   specRow: {
     flexDirection: 'row',
     gap: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     minWidth: '45%',
     flexGrow: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
   },
   stickyBar: {
     position: 'absolute',
@@ -543,9 +604,15 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: 'rgba(247,250,251,0.96)',
+    backgroundColor: 'rgba(247,250,251,0.98)',
     borderTopWidth: 1,
-    borderTopColor: colors.line,
+    borderTopColor: colors.cardBorder,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 -4px 16px rgba(11,18,21,0.08)',
+      } as object,
+      default: {},
+    }),
   },
   reportSheet: {
     flex: 1,

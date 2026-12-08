@@ -30,9 +30,9 @@ export function Surface({
 const styles = StyleSheet.create({
   base: {
     backgroundColor: colors.paper,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
     overflow: 'hidden',
   },
   padded: {

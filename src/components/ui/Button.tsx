@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   secondary: {
     backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
   },
   ghost: {
     backgroundColor: 'transparent',

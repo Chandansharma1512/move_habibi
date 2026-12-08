@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   copy: { flex: 1, gap: spacing.xs },
-  title: { fontSize: 28, lineHeight: 34 },
+  title: { fontSize: 26, lineHeight: 32 },
 });

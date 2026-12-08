@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
   },
   barSolid: {
     backgroundColor: colors.paper,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.cardBorder,
   },
   barOver: {
     position: 'absolute',

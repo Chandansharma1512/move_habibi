@@ -36,18 +36,58 @@ import {
 } from '@/src/utils/vehicleFilters';
 import type { Locale, Vehicle, VehicleSort } from '@/src/types/api';
 
+function activeFilterChips(state: BrowseFilterState, t: (k: string) => string) {
+  const chips: { key: string; label: string; clear: Partial<BrowseFilterState> }[] = [];
+  if (state.q) chips.push({ key: 'q', label: state.q, clear: { q: '' } });
+  if (state.emirate)
+    chips.push({ key: 'emirate', label: state.emirate, clear: { emirate: '' } });
+  if (state.price_max)
+    chips.push({
+      key: 'price_max',
+      label: `${t('home.priceUpTo')} ${state.price_max}`,
+      clear: { price_max: '' },
+    });
+  if (state.price_min)
+    chips.push({
+      key: 'price_min',
+      label: `${t('filters.priceMin')} ${state.price_min}`,
+      clear: { price_min: '' },
+    });
+  if (state.year_min || state.year_max) {
+    chips.push({
+      key: 'year',
+      label: [state.year_min || '…', state.year_max || '…'].join('–'),
+      clear: { year_min: '', year_max: '' },
+    });
+  }
+  if (state.transmission)
+    chips.push({
+      key: 'transmission',
+      label: state.transmission,
+      clear: { transmission: '' },
+    });
+  if (state.fuel_type)
+    chips.push({ key: 'fuel', label: state.fuel_type, clear: { fuel_type: '' } });
+  if (state.body_type)
+    chips.push({ key: 'body', label: state.body_type, clear: { body_type: '' } });
+  return chips;
+}
+
 export default function BrowseScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isWide = width >= 900;
-  const numColumns = width >= 1100 ? 3 : 2;
+  const numColumns = width >= 1200 ? 3 : width >= 700 ? 2 : 2;
   const params = useLocalSearchParams();
   const locale = (params.locale === 'ar' ? 'ar' : 'en') as Locale;
   const topInset = Platform.OS === 'web' ? 0 : insets.top;
 
-  const initial = useMemo(() => filtersFromParams(params as Record<string, string | string[] | undefined>), []);
+  const initial = useMemo(
+    () => filtersFromParams(params as Record<string, string | string[] | undefined>),
+    [],
+  );
   const [draft, setDraft] = useState<BrowseFilterState>(initial);
   const [applied, setApplied] = useState<BrowseFilterState>(initial);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -90,6 +130,13 @@ export default function BrowseScreen() {
     syncUrl(next);
   };
 
+  const clearChip = (partial: Partial<BrowseFilterState>) => {
+    const next = { ...applied, ...partial };
+    setDraft(next);
+    setApplied(next);
+    syncUrl(next);
+  };
+
   const query = useInfiniteQuery({
     queryKey: ['vehicles', 'browse', applied],
     queryFn: ({ pageParam }) =>
@@ -101,6 +148,7 @@ export default function BrowseScreen() {
 
   const vehicles = query.data?.pages.flatMap((p) => p.data) ?? [];
   const total = query.data?.pages[0]?.meta?.total;
+  const chips = activeFilterChips(applied, t);
 
   const filterPanel = (
     <VehicleFiltersForm
@@ -109,6 +157,7 @@ export default function BrowseScreen() {
       onChange={setDraft}
       onApply={() => applyFilters()}
       onReset={reset}
+      stickyActions
     />
   );
 
@@ -150,11 +199,11 @@ export default function BrowseScreen() {
       ) : null}
 
       <View style={styles.metaRow}>
-        <AppText variant="caption">
+        <AppText variant="caption" style={styles.resultsCount}>
           {total != null ? total : '—'} {t('browse.results')}
         </AppText>
         {isWide ? (
-          <Pressable onPress={() => setSortOpen((v) => !v)}>
+          <Pressable onPress={() => setSortOpen((v) => !v)} style={styles.sortTrigger}>
             <AppText variant="label">
               {t('browse.sort')}:{' '}
               {t(
@@ -165,6 +214,31 @@ export default function BrowseScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {chips.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+        >
+          {chips.map((chip) => (
+            <Pressable
+              key={chip.key}
+              onPress={() => clearChip(chip.clear)}
+              style={styles.filterChip}
+            >
+              <AppText variant="caption" style={styles.filterChipText}>
+                {chip.label} ×
+              </AppText>
+            </Pressable>
+          ))}
+          <Pressable onPress={reset} style={styles.clearChip}>
+            <AppText variant="caption" style={{ color: colors.sandDeep }}>
+              {t('browse.clearFilters')}
+            </AppText>
+          </Pressable>
+        </ScrollView>
+      ) : null}
 
       {sortOpen ? (
         <View style={styles.sortMenu}>
@@ -208,6 +282,7 @@ export default function BrowseScreen() {
       <View style={styles.gridItem}>
         <VehicleTile
           vehicle={item}
+          compact
           placeholderIndex={index}
           onPress={() => router.push(`/${locale}/cars/${item.slug}` as `/`)}
         />
@@ -226,7 +301,17 @@ export default function BrowseScreen() {
       />
       <SiteHeader />
       <View style={[styles.body, isWide && styles.bodyWide]}>
-        {isWide ? <View style={styles.filtersCol}>{filterPanel}</View> : null}
+        {isWide ? (
+          <View style={styles.filtersCol}>
+            <ScrollView
+              stickyHeaderIndices={[]}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.filtersScroll}
+            >
+              {filterPanel}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <FlatList
           key={`browse-${numColumns}`}
@@ -280,7 +365,13 @@ export default function BrowseScreen() {
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xxl }}>
-            {filterPanel}
+            <VehicleFiltersForm
+              value={draft}
+              onChange={setDraft}
+              onApply={() => applyFilters()}
+              onReset={reset}
+              stickyActions
+            />
           </ScrollView>
         </View>
       </Modal>
@@ -293,20 +384,57 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   bodyWide: { flexDirection: 'row' },
   filtersCol: {
-    width: 300,
-    padding: spacing.md,
+    width: layout.filterCol,
     borderEndWidth: StyleSheet.hairlineWidth,
     borderEndColor: colors.line,
     backgroundColor: colors.paper,
   },
+  filtersScroll: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
   results: { flex: 1, maxWidth: layout.max },
-  listContent: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.md },
+  listContent: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
   listHeader: { gap: spacing.md, marginBottom: spacing.sm },
   mobileActions: { flexDirection: 'row', gap: spacing.sm },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  resultsCount: {
+    color: colors.ink,
+    fontSize: 13,
+  },
+  sortTrigger: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    backgroundColor: colors.paper,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  filterChip: {
+    backgroundColor: colors.chipBg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    borderRadius: radii.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  filterChipText: {
+    color: colors.ink,
+    fontSize: 12,
+  },
+  clearChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
   },
   sortMenu: {
     backgroundColor: colors.paper,
@@ -321,10 +449,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  sortOptionActive: { backgroundColor: colors.mist },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
-  gridItem: { flex: 1, minWidth: 150, maxWidth: 360 },
-  columnWrap: { gap: spacing.lg },
+  sortOptionActive: { backgroundColor: colors.chipBg },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.tile },
+  gridItem: { flex: 1, minWidth: 148, maxWidth: 380 },
+  columnWrap: { gap: spacing.tile },
   footer: { paddingTop: spacing.md, paddingBottom: spacing.lg },
   footerSpacer: { height: spacing.lg },
   sheet: { flex: 1, backgroundColor: colors.mist },
