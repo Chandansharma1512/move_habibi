@@ -156,6 +156,17 @@ export interface Vehicle {
   status?: string;
   photos?: VehiclePhoto[];
   primary_photo_url?: string | null;
+  /** Listing owner — present on public vehicle payloads from the API. */
+  seller_id?: string | null;
+  seller?: {
+    id: string;
+    first_name?: string | null;
+    last_name?: string | null;
+    phone?: string | null;
+    city?: string | null;
+    emirate?: string | null;
+    role?: UserRole;
+  } | null;
   dealer_profile_id?: string | null;
   dealer?: DealerProfile | null;
   created_at?: string;
