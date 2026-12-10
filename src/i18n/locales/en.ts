@@ -406,6 +406,7 @@ export const en = {
     loading: 'Loading…',
     retry: 'Retry',
     error: 'Something went wrong',
+    back: 'Back',
     aed: 'AED',
     language: 'Language',
     apiUnavailable:

@@ -48,6 +48,10 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Instant tab switches — never mimic a stack push between tabs.
+        animation: 'none',
+        freezeOnBlur: true,
+        lazy: true,
         tabBarActiveTintColor: colors.tealInk,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: hideTabBar

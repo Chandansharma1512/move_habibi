@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { colors } from '@/src/theme/tokens';
 
@@ -7,6 +8,8 @@ export default function SellLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.mist },
+        animation: Platform.OS === 'web' ? 'none' : 'slide_from_right',
+        gestureEnabled: Platform.OS !== 'web',
       }}
     />
   );

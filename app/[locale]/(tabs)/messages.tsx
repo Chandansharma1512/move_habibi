@@ -79,7 +79,7 @@ export default function MessagesScreen() {
         <EmptyState
           message={t('chat.empty')}
           actionLabel={t('nav.browse')}
-          onAction={() => router.push(`/${locale}/cars` as `/`)}
+          onAction={() => router.push(`/${locale}/browse` as `/`)}
         />
       ) : (
         <View style={styles.list}>
