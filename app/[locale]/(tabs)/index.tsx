@@ -106,37 +106,40 @@ export default function HomeScreen() {
           source={{ uri: heroImageUri }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          transition={400}
+          transition={500}
           cachePolicy="memory-disk"
           recyclingKey="home-hero"
           priority="high"
         />
         <LinearGradient
-          colors={['rgba(11,18,21,0.25)', 'rgba(11,18,21,0.55)', 'rgba(11,18,21,0.88)']}
-          locations={[0, 0.45, 1]}
+          colors={['rgba(10,16,20,0.18)', 'rgba(10,16,20,0.48)', 'rgba(10,16,20,0.92)']}
+          locations={[0, 0.42, 1]}
           style={StyleSheet.absoluteFill}
         />
         <LinearGradient
-          colors={['transparent', 'rgba(196,165,116,0.14)']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0 }}
+          colors={['rgba(208,176,126,0.18)', 'transparent', 'rgba(12,56,64,0.28)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
         <SiteHeader overHero />
 
         <View style={[styles.heroContent, isWide && styles.heroContentWide]}>
-          <AppText variant="overline" style={styles.brandEyebrow}>
-            UAE · Private & dealer
-          </AppText>
+          <View style={styles.brandMark}>
+            <View style={styles.brandAccent} />
+            <AppText variant="overline" style={styles.brandEyebrow}>
+              UAE · Private & dealer
+            </AppText>
+          </View>
           <AppText
             variant="display"
-            style={[styles.brand, !isWide && { fontSize: 36, lineHeight: 42 }]}
+            style={[styles.brand, !isWide && { fontSize: 38, lineHeight: 44 }]}
           >
             {t('brand').toUpperCase()}
           </AppText>
           <AppText
             variant="headline"
-            style={[styles.tagline, !isWide && { fontSize: 26, lineHeight: 32 }]}
+            style={[styles.tagline, !isWide && { fontSize: 27, lineHeight: 34 }]}
           >
             {t('tagline')}
           </AppText>
@@ -147,7 +150,7 @@ export default function HomeScreen() {
               styles.searchShell,
               shadows.soft,
               Platform.OS === 'web'
-                ? ({ backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object)
+                ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as object)
                 : null,
               {
                 opacity: rise,
@@ -155,7 +158,7 @@ export default function HomeScreen() {
                   {
                     translateY: rise.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [10, 0],
+                      outputRange: [14, 0],
                     }),
                   },
                 ],
@@ -250,9 +253,12 @@ export default function HomeScreen() {
 
       <View style={[styles.section, isWide && styles.sectionWide]}>
         <View style={styles.sectionHead}>
-          <AppText variant="title">{t('home.justListed')}</AppText>
+          <View style={styles.sectionTitleBlock}>
+            <View style={styles.sectionRule} />
+            <AppText variant="title">{t('home.justListed')}</AppText>
+          </View>
           <Pressable onPress={() => router.push(`/${locale}/browse` as `/`)}>
-            <AppText variant="label" style={{ color: colors.sandDeep }}>
+            <AppText variant="label" style={styles.sectionLink}>
               {t('home.viewAllCars')} →
             </AppText>
           </Pressable>
@@ -323,85 +329,90 @@ export default function HomeScreen() {
         )}
       </View>
 
-      <View style={[styles.section, isWide && styles.sectionWide]}>
-        <View style={styles.sectionHead}>
-          <AppText variant="title">{t('home.fromDealers')}</AppText>
-          <Pressable onPress={() => router.push(`/${locale}/dealers` as `/`)}>
-            <AppText variant="label" style={{ color: colors.sandDeep }}>
-              {t('home.allDealers')} →
-            </AppText>
-          </Pressable>
-        </View>
-        {dealers.isLoading ? (
-          <View style={styles.grid}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
-                <SkeletonTile />
-              </View>
-            ))}
+      <View style={styles.sectionDealers}>
+        <View style={[styles.section, isWide && styles.sectionWide, { paddingVertical: 0 }]}>
+          <View style={styles.sectionHead}>
+            <View style={styles.sectionTitleBlock}>
+              <View style={styles.sectionRule} />
+              <AppText variant="title">{t('home.fromDealers')}</AppText>
+            </View>
+            <Pressable onPress={() => router.push(`/${locale}/dealers` as `/`)}>
+              <AppText variant="label" style={styles.sectionLink}>
+                {t('home.allDealers')} →
+              </AppText>
+            </Pressable>
           </View>
-        ) : dealers.isError || (dealers.data?.data?.length ?? 0) === 0 ? (
-          <View style={{ gap: spacing.md }}>
-            <AppText muted>
-              {dealers.isError ? t('common.apiUnavailable') : t('dealers.empty')}
-            </AppText>
+          {dealers.isLoading ? (
             <View style={styles.grid}>
               {[0, 1, 2].map((i) => (
                 <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
-                  <AtmosphereTile
-                    index={i + 1}
-                    label={t('home.allDealers')}
-                    onPress={() => router.push(`/${locale}/dealers` as `/`)}
-                  />
+                  <SkeletonTile />
                 </View>
               ))}
             </View>
-          </View>
-        ) : (
-          <>
-            <View style={styles.dealerRow}>
-              {(dealers.data?.data ?? []).map((d) => (
-                <Pressable
-                  key={d.id}
-                  onPress={() =>
-                    router.push(`/${locale}/dealers/${d.slug || d.id}` as `/`)
-                  }
-                  style={({ pressed }) => [
-                    styles.dealerChip,
-                    pressed && styles.dealerChipHover,
-                  ]}
-                >
-                  <View style={styles.dealerMark}>
-                    <AppText variant="label" style={{ color: colors.sand }}>
-                      {(d.business_name || '?').slice(0, 1).toUpperCase()}
-                    </AppText>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="label">{d.business_name}</AppText>
-                    <AppText variant="caption">
-                      {[d.emirate, d.verified ? t('dealers.verified') : null]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </AppText>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-            {(dealerCars.data?.data?.length ?? 0) > 0 ? (
-              <View style={[styles.grid, { marginTop: spacing.md }]}>
-                {dealerCars.data!.data.map((v, i) => (
-                  <View key={v.id} style={[styles.gridItem, isWide && styles.gridItemWide]}>
-                    <VehicleTile
-                      vehicle={v}
-                      placeholderIndex={i}
-                      onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
+          ) : dealers.isError || (dealers.data?.data?.length ?? 0) === 0 ? (
+            <View style={{ gap: spacing.md }}>
+              <AppText muted>
+                {dealers.isError ? t('common.apiUnavailable') : t('dealers.empty')}
+              </AppText>
+              <View style={styles.grid}>
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={[styles.gridItem, isWide && styles.gridItemWide]}>
+                    <AtmosphereTile
+                      index={i + 1}
+                      label={t('home.allDealers')}
+                      onPress={() => router.push(`/${locale}/dealers` as `/`)}
                     />
                   </View>
                 ))}
               </View>
-            ) : null}
-          </>
-        )}
+            </View>
+          ) : (
+            <>
+              <View style={styles.dealerRow}>
+                {(dealers.data?.data ?? []).map((d) => (
+                  <Pressable
+                    key={d.id}
+                    onPress={() =>
+                      router.push(`/${locale}/dealers/${d.slug || d.id}` as `/`)
+                    }
+                    style={({ pressed }) => [
+                      styles.dealerChip,
+                      pressed && styles.dealerChipHover,
+                    ]}
+                  >
+                    <View style={styles.dealerMark}>
+                      <AppText variant="label" style={{ color: colors.sand }}>
+                        {(d.business_name || '?').slice(0, 1).toUpperCase()}
+                      </AppText>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <AppText variant="label">{d.business_name}</AppText>
+                      <AppText variant="caption">
+                        {[d.emirate, d.verified ? t('dealers.verified') : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </AppText>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+              {(dealerCars.data?.data?.length ?? 0) > 0 ? (
+                <View style={[styles.grid, { marginTop: spacing.md }]}>
+                  {dealerCars.data!.data.map((v, i) => (
+                    <View key={v.id} style={[styles.gridItem, isWide && styles.gridItemWide]}>
+                      <VehicleTile
+                        vehicle={v}
+                        placeholderIndex={i}
+                        onPress={() => router.push(`/${locale}/cars/${v.slug}` as `/`)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          )}
+        </View>
       </View>
 
       <View style={styles.sellStrip}>
@@ -491,18 +502,18 @@ function SearchField({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   hero: {
-    minHeight: 540,
-    paddingBottom: spacing.xl,
+    minHeight: 580,
+    paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.md,
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
   heroWide: {
-    minHeight: 620,
+    minHeight: 680,
     paddingHorizontal: spacing.lg,
   },
   heroContent: {
-    maxWidth: 720,
+    maxWidth: 760,
     gap: spacing.sm,
     paddingBottom: spacing.md,
   },
@@ -512,42 +523,56 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: spacing.sm,
   },
+  brandMark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 6,
+  },
+  brandAccent: {
+    width: 28,
+    height: 2,
+    backgroundColor: colors.sand,
+    borderRadius: 1,
+  },
   brandEyebrow: {
     color: colors.sand,
-    marginBottom: 4,
   },
   brand: {
     color: colors.paper,
-    letterSpacing: 1,
+    letterSpacing: 1.4,
   },
   tagline: {
     color: colors.paper,
-    opacity: 0.96,
+    opacity: 0.97,
+    marginTop: 2,
   },
   support: {
-    color: 'rgba(247,250,251,0.82)',
-    maxWidth: 480,
+    color: 'rgba(248,251,252,0.84)',
+    maxWidth: 500,
     marginBottom: spacing.sm,
+    fontSize: 17,
+    lineHeight: 26,
   },
   searchShell: {
     marginTop: spacing.md,
     backgroundColor: colors.heroSearchBg,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(196,165,116,0.35)',
+    borderColor: 'rgba(208,176,126,0.42)',
   },
   searchRowWide: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    minHeight: 68,
+    minHeight: 72,
   },
   searchRowMobile: {
     padding: spacing.sm,
     gap: spacing.sm,
   },
   searchInputMobile: {
-    minHeight: 48,
+    minHeight: 50,
     paddingHorizontal: spacing.md,
     color: colors.ink,
     fontSize: 16,
@@ -557,8 +582,8 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   field: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     justifyContent: 'center',
   },
   fieldInput: {
@@ -570,13 +595,13 @@ const styles = StyleSheet.create({
   vDivider: {
     width: 1,
     backgroundColor: colors.line,
-    marginVertical: 10,
+    marginVertical: 12,
   },
   searchBtn: {
     alignSelf: 'stretch',
     borderRadius: 0,
-    paddingHorizontal: 32,
-    minWidth: 132,
+    paddingHorizontal: 36,
+    minWidth: 140,
   },
   heroLink: {
     marginTop: spacing.md,
@@ -585,6 +610,7 @@ const styles = StyleSheet.create({
   sandLink: {
     color: colors.sand,
     fontSize: 16,
+    letterSpacing: 0.2,
   },
   mobileFilterSheet: {
     marginHorizontal: spacing.md,
@@ -592,15 +618,23 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     padding: spacing.md,
     backgroundColor: colors.paper,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
     ...shadows.lift,
   },
   section: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.section,
-    gap: spacing.md,
+    gap: spacing.lg,
+  },
+  sectionDealers: {
+    backgroundColor: colors.paperWarm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    paddingVertical: spacing.section,
+    gap: spacing.lg,
   },
   sectionWide: {
     maxWidth: layout.max,
@@ -611,7 +645,20 @@ const styles = StyleSheet.create({
   sectionHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
+    alignItems: 'flex-end',
+  },
+  sectionTitleBlock: {
+    gap: 10,
+  },
+  sectionRule: {
+    width: 36,
+    height: 3,
+    backgroundColor: colors.sand,
+    borderRadius: 2,
+  },
+  sectionLink: {
+    color: colors.sandDeep,
+    letterSpacing: 0.15,
   },
   grid: {
     flexDirection: 'row',
@@ -642,27 +689,30 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.paper,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
     minWidth: 200,
     flexGrow: 1,
     maxWidth: 320,
+    ...shadows.card,
   },
   dealerChipHover: {
     borderColor: colors.sand,
   },
   dealerMark: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radii.sm,
     backgroundColor: colors.inkSoft,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(208,176,126,0.28)',
   },
   sellStrip: {
     backgroundColor: colors.inkSoft,
-    borderTopWidth: 2,
+    borderTopWidth: 3,
     borderTopColor: colors.sand,
     paddingVertical: spacing.section,
     paddingHorizontal: spacing.md,
@@ -671,9 +721,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   sellRule: {
-    height: 2,
-    width: 56,
+    height: 3,
+    width: 64,
     backgroundColor: colors.sand,
+    borderRadius: 2,
   },
   sellCopy: {
     gap: spacing.md,

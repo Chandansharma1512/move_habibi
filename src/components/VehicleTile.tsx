@@ -29,16 +29,16 @@ export function VehicleTile({
 
   const onHoverIn = () => {
     Animated.spring(scale, {
-      toValue: 1.015,
+      toValue: 1.02,
       useNativeDriver: true,
-      friction: 8,
+      friction: 7,
     }).start();
   };
   const onHoverOut = () => {
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
-      friction: 8,
+      friction: 7,
     }).start();
   };
 
@@ -72,7 +72,7 @@ export function VehicleTile({
               source={{ uri: photo }}
               style={styles.image}
               contentFit="cover"
-              transition={200}
+              transition={220}
               cachePolicy="memory-disk"
               recyclingKey={`vehicle-${vehicle.id}`}
               accessibilityLabel={vehicleTitle(vehicle, locale)}
@@ -85,16 +85,22 @@ export function VehicleTile({
                 }}
                 style={styles.image}
                 contentFit="cover"
-                transition={200}
+                transition={220}
                 cachePolicy="memory-disk"
                 recyclingKey={`vehicle-ph-${vehicle.id}`}
               />
               <LinearGradient
-                colors={['transparent', 'rgba(11,18,21,0.55)']}
+                colors={['transparent', 'rgba(10,16,20,0.58)']}
                 style={StyleSheet.absoluteFill}
               />
             </>
           )}
+          <LinearGradient
+            colors={['rgba(10,16,20,0.22)', 'transparent', 'rgba(10,16,20,0.1)']}
+            locations={[0, 0.4, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
           <View
             style={[
               styles.badge,
@@ -108,7 +114,7 @@ export function VehicleTile({
         </View>
 
         <View style={[styles.body, compact && styles.bodyCompact]}>
-          <AppText variant="price" style={styles.price}>
+          <AppText variant="price" style={[styles.price, compact && styles.priceCompact]}>
             {formatAed(vehicle.price_aed, locale)}
           </AppText>
           <AppText variant="label" numberOfLines={2} style={styles.title}>
@@ -157,7 +163,7 @@ export function AtmosphereTile({
             recyclingKey={`atmosphere-${index}`}
           />
           <LinearGradient
-            colors={['transparent', 'rgba(11,18,21,0.65)']}
+            colors={['transparent', 'rgba(10,16,20,0.72)']}
             style={StyleSheet.absoluteFill}
           />
           <AppText variant="caption" style={styles.atmosphereLabel}>
@@ -176,7 +182,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.paper,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     overflow: 'hidden',
@@ -194,43 +200,50 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    start: 8,
-    top: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    start: 10,
+    top: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: radii.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(208,176,126,0.35)',
   },
   badgePrivate: {
-    backgroundColor: 'rgba(11,18,21,0.78)',
+    backgroundColor: 'rgba(10,16,20,0.82)',
   },
   badgeDealer: {
-    backgroundColor: 'rgba(14,61,69,0.92)',
+    backgroundColor: 'rgba(12,56,64,0.94)',
   },
   badgeText: {
     color: colors.sand,
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
     fontSize: 10,
   },
   body: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
+    gap: 5,
+    backgroundColor: colors.paper,
+  },
+  bodyCompact: {
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
     gap: 4,
   },
-  bodyCompact: {
-    paddingHorizontal: 10,
-    paddingTop: 8,
-    paddingBottom: 10,
-    gap: 3,
-  },
   price: {
     color: colors.price,
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: 0.15,
+  },
+  priceCompact: {
     fontSize: 18,
     lineHeight: 22,
-    letterSpacing: 0.2,
   },
   title: {
-    fontSize: 13,
+    fontSize: 13.5,
     lineHeight: 18,
     color: colors.ink,
   },
@@ -247,7 +260,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: colors.sandDeep,
     marginHorizontal: 6,
-    opacity: 0.7,
+    opacity: 0.75,
   },
   metaText: {
     color: colors.muted,

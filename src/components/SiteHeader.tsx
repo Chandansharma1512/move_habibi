@@ -10,7 +10,7 @@ import {
   goBackOrFallback,
   isTabRootPath,
 } from '@/src/components/navigation/ScreenHeader';
-import { colors, fonts, layout, spacing } from '@/src/theme/tokens';
+import { colors, fonts, layout, shadows, spacing } from '@/src/theme/tokens';
 import { setStoredLocale } from '@/src/utils/localeStorage';
 import type { Locale } from '@/src/types/api';
 
@@ -61,9 +61,9 @@ export function SiteHeader({
       style={[
         styles.bar,
         { paddingTop: topInset, height: layout.navHeight + topInset },
-        overHero ? styles.barOver : styles.barSolid,
+        overHero ? styles.barOver : [styles.barSolid, shadows.nav],
         Platform.OS === 'web' && overHero
-          ? ({ backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object)
+          ? ({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as object)
           : null,
       ]}
     >
@@ -82,17 +82,22 @@ export function SiteHeader({
 
         <Link href={`/${locale}` as `/`} asChild>
           <Pressable accessibilityRole="link">
-            <AppText
-              variant="title"
-              style={{
-                color: ink,
-                fontSize: 18,
-                letterSpacing: 0.8,
-                fontFamily: fonts.display,
-              }}
-            >
-              {t('brand').toUpperCase()}
-            </AppText>
+            <View style={styles.brandBlock}>
+              <AppText
+                variant="title"
+                style={{
+                  color: ink,
+                  fontSize: 19,
+                  letterSpacing: 1.1,
+                  fontFamily: fonts.display,
+                }}
+              >
+                {t('brand').toUpperCase()}
+              </AppText>
+              {isWide && !overHero ? (
+                <View style={styles.brandRule} />
+              ) : null}
+            </View>
           </Pressable>
         </Link>
 
@@ -113,7 +118,7 @@ export function SiteHeader({
                 variant="label"
                 style={{
                   color: ink,
-                  opacity: locale === 'en' ? 1 : 0.65,
+                  opacity: locale === 'en' ? 1 : 0.6,
                   borderBottomWidth: locale === 'en' ? 2 : 0,
                   borderBottomColor: colors.sand,
                   paddingBottom: 2,
@@ -122,7 +127,7 @@ export function SiteHeader({
                 EN
               </AppText>
             </Pressable>
-            <AppText variant="label" style={{ color: ink, opacity: 0.4 }}>
+            <AppText variant="label" style={{ color: ink, opacity: 0.35 }}>
               |
             </AppText>
             <Pressable onPress={() => void switchLocale('ar')} accessibilityRole="button">
@@ -130,7 +135,7 @@ export function SiteHeader({
                 variant="label"
                 style={{
                   color: ink,
-                  opacity: locale === 'ar' ? 1 : 0.65,
+                  opacity: locale === 'ar' ? 1 : 0.6,
                   borderBottomWidth: locale === 'ar' ? 2 : 0,
                   borderBottomColor: colors.sand,
                   paddingBottom: 2,
@@ -172,10 +177,11 @@ function HeaderLink({
           variant="label"
           style={{
             color,
-            opacity: active ? 1 : 0.78,
+            opacity: active ? 1 : 0.72,
             borderBottomWidth: active ? 2 : 0,
             borderBottomColor: colors.sand,
-            paddingBottom: 2,
+            paddingBottom: 3,
+            letterSpacing: 0.15,
           }}
         >
           {label}
@@ -199,9 +205,9 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(11,18,21,0.28)',
+    backgroundColor: 'rgba(10,16,20,0.32)',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(247,250,251,0.12)',
+    borderBottomColor: 'rgba(248,251,252,0.14)',
   },
   inner: {
     flex: 1,
@@ -215,6 +221,15 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
+  },
+  brandBlock: {
+    gap: 4,
+  },
+  brandRule: {
+    width: 28,
+    height: 2,
+    backgroundColor: colors.sand,
+    borderRadius: 1,
   },
   links: {
     flex: 1,
@@ -244,8 +259,8 @@ const styles = StyleSheet.create({
     marginTop: -2,
   },
   sellBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    minHeight: 40,
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+    minHeight: 42,
   },
 });

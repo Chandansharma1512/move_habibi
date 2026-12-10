@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { AppText } from './AppText';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+import { colors, radii, shadows, spacing } from '@/src/theme/tokens';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'sand';
 
@@ -52,7 +52,9 @@ export function Button({
         pressed && !isDisabled
           ? variant === 'primary'
             ? styles.primaryHover
-            : styles.pressed
+            : variant === 'sand'
+              ? styles.sandHover
+              : styles.pressed
           : null,
         isDisabled ? styles.disabled : null,
         style,
@@ -61,7 +63,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={labelColor} />
       ) : (
-        <AppText variant="label" style={{ color: labelColor }}>
+        <AppText variant="label" style={{ color: labelColor, letterSpacing: 0.2 }}>
           {label}
         </AppText>
       )}
@@ -71,15 +73,16 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    paddingVertical: 13,
+    paddingHorizontal: 22,
     borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
+    minHeight: 50,
   },
   primary: {
     backgroundColor: colors.tealInk,
+    ...shadows.lift,
   },
   primaryHover: {
     backgroundColor: colors.tealBright,
@@ -98,6 +101,10 @@ const styles = StyleSheet.create({
   },
   sand: {
     backgroundColor: colors.sand,
+    ...shadows.card,
+  },
+  sandHover: {
+    backgroundColor: colors.sandDeep,
   },
   pressed: {
     opacity: 0.9,
