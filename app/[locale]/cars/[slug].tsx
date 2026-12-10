@@ -233,7 +233,7 @@ export default function VehicleDetailScreen() {
         locale={locale}
         image={photos[0]?.url ?? (vehicle ? vehiclePhoto(vehicle) : null)}
       />
-      <SiteHeader />
+      <SiteHeader fallbackHref={`/${locale}/browse`} />
       {query.isLoading ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.tealInk} />
       ) : query.isError ? (

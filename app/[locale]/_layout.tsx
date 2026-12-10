@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { I18nManager, View } from 'react-native';
+import { I18nManager, Platform, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ApiStatusBanner } from '@/src/components/ApiStatusBanner';
@@ -33,8 +33,18 @@ export default function LocaleLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.mist },
+          // Stack pushes for detail/sell/account; returning to tabs should not slide.
+          animation: Platform.OS === 'web' ? 'none' : 'slide_from_right',
         }}
-      />
+      >
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            animation: 'none',
+            headerShown: false,
+          }}
+        />
+      </Stack>
     </View>
   );
 }

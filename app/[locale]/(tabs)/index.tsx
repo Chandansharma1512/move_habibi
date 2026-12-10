@@ -77,7 +77,7 @@ export default function HomeScreen() {
   });
 
   const goBrowse = (state: BrowseFilterState = draft) => {
-    router.push(`/${locale}/cars${browseQueryString(state)}` as `/`);
+    router.push(`/${locale}/browse${browseQueryString(state)}` as `/`);
   };
 
   const featuredList = featured.data?.data ?? [];
@@ -251,7 +251,7 @@ export default function HomeScreen() {
       <View style={[styles.section, isWide && styles.sectionWide]}>
         <View style={styles.sectionHead}>
           <AppText variant="title">{t('home.justListed')}</AppText>
-          <Pressable onPress={() => router.push(`/${locale}/cars` as `/`)}>
+          <Pressable onPress={() => router.push(`/${locale}/browse` as `/`)}>
             <AppText variant="label" style={{ color: colors.sandDeep }}>
               {t('home.viewAllCars')} →
             </AppText>
@@ -285,7 +285,7 @@ export default function HomeScreen() {
                   <AtmosphereTile
                     index={i}
                     label={t('home.viewAllCars')}
-                    onPress={() => router.push(`/${locale}/cars` as `/`)}
+                    onPress={() => router.push(`/${locale}/browse` as `/`)}
                   />
                 </View>
               ))}

@@ -1,8 +1,6 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
-import type { Locale } from '@/src/types/api';
+import { BrowseCarsScreen } from '@/src/features/browse/BrowseCarsScreen';
 
+/** Browse lives inside Tabs so switches stay instant and keep tab state. */
 export default function BrowseTab() {
-  const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
-  const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
-  return <Redirect href={`/${locale}/cars` as `/`} />;
+  return <BrowseCarsScreen pathSegment="browse" />;
 }

@@ -105,7 +105,7 @@ export default function FavoritesScreen() {
         <EmptyState
           message={t('favorites.empty')}
           actionLabel={t('nav.browse')}
-          onAction={() => router.push(`/${locale}/cars` as `/`)}
+          onAction={() => router.push(`/${locale}/browse` as `/`)}
         />
       ) : null}
     </View>

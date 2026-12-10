@@ -6,6 +6,10 @@ import { I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './ui/AppText';
 import { Button } from './ui/Button';
+import {
+  goBackOrFallback,
+  isTabRootPath,
+} from '@/src/components/navigation/ScreenHeader';
 import { colors, fonts, layout, spacing } from '@/src/theme/tokens';
 import { setStoredLocale } from '@/src/utils/localeStorage';
 import type { Locale } from '@/src/types/api';
@@ -15,9 +19,17 @@ function useLocaleFromPath(): Locale {
   return pathname?.includes('/ar') ? 'ar' : 'en';
 }
 
-export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
+export function SiteHeader({
+  overHero = false,
+  fallbackHref,
+}: {
+  overHero?: boolean;
+  /** Deep-link fallback when history is empty. */
+  fallbackHref?: string;
+}) {
   const { t, i18n } = useTranslation();
   const locale = useLocaleFromPath();
+  const pathname = usePathname();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -25,6 +37,9 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
   const ink = overHero ? colors.paper : colors.ink;
   // Expo Router zeros insets on web — native-only top clearance without web layout shift.
   const topInset = Platform.OS === 'web' ? 0 : insets.top;
+  // Native always; narrow web (phone layout) also gets back — wide desktop unchanged.
+  const showBack = !isWide && !isTabRootPath(pathname);
+  const chevron = I18nManager.isRTL ? '›' : '‹';
 
   const switchLocale = async (next: Locale) => {
     if (next === locale) return;
@@ -53,6 +68,18 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
       ]}
     >
       <View style={[styles.inner, isWide && styles.innerWide]}>
+        {showBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            hitSlop={10}
+            onPress={() => goBackOrFallback(router, locale, fallbackHref)}
+            style={styles.backBtn}
+          >
+            <AppText style={[styles.chevron, { color: ink }]}>{chevron}</AppText>
+          </Pressable>
+        ) : null}
+
         <Link href={`/${locale}` as `/`} asChild>
           <Pressable accessibilityRole="link">
             <AppText
@@ -113,11 +140,13 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
               </AppText>
             </Pressable>
           </View>
-          <Button
-            label={t('nav.sell')}
-            onPress={() => router.push(`/${locale}/sell/details` as `/`)}
-            style={styles.sellBtn}
-          />
+          {isWide || !showBack ? (
+            <Button
+              label={t('nav.sell')}
+              onPress={() => router.push(`/${locale}/sell/details` as `/`)}
+              style={styles.sellBtn}
+            />
+          ) : null}
         </View>
       </View>
     </View>
@@ -202,6 +231,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  backBtn: {
+    paddingVertical: spacing.sm,
+    paddingEnd: spacing.xs,
+    marginStart: -spacing.xs,
+  },
+  chevron: {
+    fontFamily: fonts.bodySemi,
+    fontSize: 30,
+    lineHeight: 30,
+    marginTop: -2,
   },
   sellBtn: {
     paddingVertical: 8,

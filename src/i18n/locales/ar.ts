@@ -408,6 +408,7 @@ export const ar: TranslationKeys = {
     loading: 'جارٍ التحميل…',
     retry: 'إعادة المحاولة',
     error: 'حدث خطأ',
+    back: 'رجوع',
     aed: 'د.إ',
     language: 'اللغة',
     apiUnavailable:
