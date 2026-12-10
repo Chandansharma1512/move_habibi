@@ -57,6 +57,8 @@ export default function VehicleDetailScreen() {
   const [reportReason, setReportReason] = useState<ReportReason>('incorrect_info');
   const [reportDetails, setReportDetails] = useState('');
   const [reportMessage, setReportMessage] = useState<string | null>(null);
+  const [chatMessage, setChatMessage] = useState<string | null>(null);
+  const [favMessage, setFavMessage] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ['vehicle', slug],
@@ -72,15 +74,18 @@ export default function VehicleDetailScreen() {
 
   const vehicle = query.data;
   const isSaved = !!vehicle && (favorites.data ?? []).some((v) => v.id === vehicle.id);
+  const sellerId = vehicle?.seller_id ?? vehicle?.seller?.id ?? null;
+  const isOwnListing = !!user?.id && !!sellerId && user.id === sellerId;
 
   const favMutation = useMutation({
     mutationFn: async () => {
-      if (!vehicle) return;
+      if (!vehicle || isOwnListing) return;
       if (isSaved) await removeFavorite(vehicle.id);
       else await addFavorite(vehicle.id);
     },
     onMutate: async () => {
-      if (!vehicle) return;
+      if (!vehicle || isOwnListing) return;
+      setFavMessage(null);
       await qc.cancelQueries({ queryKey: ['favorites'] });
       const previous = qc.getQueryData<typeof favorites.data>(['favorites']);
       const current = previous ?? [];
@@ -94,25 +99,57 @@ export default function VehicleDetailScreen() {
       }
       return { previous };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err, _vars, ctx) => {
       if (ctx?.previous) qc.setQueryData(['favorites'], ctx.previous);
+      setFavMessage(
+        err instanceof ApiClientError ? err.message : t('common.error'),
+      );
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: ['favorites'] }),
   });
 
+  const toggleFavorite = () => {
+    if (isOwnListing) {
+      setFavMessage(t('detail.ownListing'));
+      return;
+    }
+    setFavMessage(null);
+    favMutation.mutate();
+  };
+
   const chatMutation = useMutation({
     mutationFn: async () => {
       if (!vehicle) return null;
+      if (isOwnListing) {
+        throw new ApiClientError(t('detail.ownListing'), 400);
+      }
       return startConversation({ vehicle_id: vehicle.id });
     },
     onSuccess: (conv) => {
+      setChatMessage(null);
       if (conv?.id) router.push(`/${locale}/account/messages/${conv.id}` as `/`);
+    },
+    onError: (err) => {
+      setChatMessage(
+        err instanceof ApiClientError ? err.message : t('detail.chatFailed'),
+      );
     },
   });
 
+  const startChat = () => {
+    if (isOwnListing) {
+      setChatMessage(t('detail.ownListing'));
+      return;
+    }
+    setChatMessage(null);
+    chatMutation.mutate();
+  };
+
   const reportMutation = useMutation({
     mutationFn: async () => {
-      if (!vehicle) return;
+      if (!vehicle || isOwnListing) {
+        throw new ApiClientError(t('detail.ownListing'), 400);
+      }
       return createReport({
         vehicle_id: vehicle.id,
         reason: reportReason,
@@ -129,6 +166,25 @@ export default function VehicleDetailScreen() {
       );
     },
   });
+
+  const openReport = () => {
+    if (isOwnListing) {
+      setChatMessage(t('detail.ownListing'));
+      return;
+    }
+    setReportMessage(null);
+    setReportOpen(true);
+  };
+
+  const submitReport = () => {
+    if (isOwnListing) {
+      setReportMessage(t('detail.ownListing'));
+      setReportOpen(false);
+      return;
+    }
+    setReportMessage(null);
+    reportMutation.mutate();
+  };
 
   const photos = !vehicle
     ? []
@@ -280,30 +336,40 @@ export default function VehicleDetailScreen() {
 
                 <View style={styles.actions}>
                   <Button
-                    label={t('detail.messageSeller')}
-                    loading={chatMutation.isPending}
-                    onPress={() => requireAuth(() => void chatMutation.mutateAsync())}
+                    label={
+                      isOwnListing ? t('detail.ownListing') : t('detail.messageSeller')
+                    }
+                    loading={!isOwnListing && chatMutation.isPending}
+                    disabled={isOwnListing}
+                    onPress={() => requireAuth(startChat)}
                     style={styles.messageBtn}
                   />
-                  <Button
-                    label={isSaved ? t('detail.saved') : t('detail.save')}
-                    variant="secondary"
-                    loading={favMutation.isPending}
-                    onPress={() => requireAuth(() => void favMutation.mutateAsync())}
-                  />
+                  {!isOwnListing ? (
+                    <Button
+                      label={isSaved ? t('detail.saved') : t('detail.save')}
+                      variant="secondary"
+                      loading={favMutation.isPending}
+                      onPress={() => requireAuth(toggleFavorite)}
+                    />
+                  ) : null}
                 </View>
-                <Pressable
-                  onPress={() =>
-                    requireAuth(() => {
-                      setReportMessage(null);
-                      setReportOpen(true);
-                    })
-                  }
-                >
-                  <AppText variant="caption" style={{ color: colors.sandDeep }}>
-                    {t('detail.report')}
+                {chatMessage ? (
+                  <AppText variant="caption" style={{ color: colors.danger }}>
+                    {chatMessage}
                   </AppText>
-                </Pressable>
+                ) : null}
+                {favMessage ? (
+                  <AppText variant="caption" style={{ color: colors.danger }}>
+                    {favMessage}
+                  </AppText>
+                ) : null}
+                {!isOwnListing ? (
+                  <Pressable onPress={() => requireAuth(openReport)}>
+                    <AppText variant="caption" style={{ color: colors.sandDeep }}>
+                      {t('detail.report')}
+                    </AppText>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
 
@@ -389,14 +455,24 @@ export default function VehicleDetailScreen() {
           </ScrollView>
 
           {!isWide ? (
-            <View style={styles.stickyBar}>
-              <AppText variant="price">{formatAed(vehicle.price_aed, locale)}</AppText>
-              <Button
-                label={t('detail.messageSeller')}
-                loading={chatMutation.isPending}
-                onPress={() => requireAuth(() => void chatMutation.mutateAsync())}
-                style={{ flex: 1 }}
-              />
+            <View style={styles.stickyWrap}>
+              {chatMessage ? (
+                <AppText variant="caption" style={styles.stickyChatError}>
+                  {chatMessage}
+                </AppText>
+              ) : null}
+              <View style={styles.stickyBar}>
+                <AppText variant="price">{formatAed(vehicle.price_aed, locale)}</AppText>
+                <Button
+                  label={
+                    isOwnListing ? t('detail.ownListing') : t('detail.messageSeller')
+                  }
+                  loading={!isOwnListing && chatMutation.isPending}
+                  disabled={isOwnListing}
+                  onPress={() => requireAuth(startChat)}
+                  style={{ flex: 1 }}
+                />
+              </View>
             </View>
           ) : null}
         </>
@@ -445,10 +521,7 @@ export default function VehicleDetailScreen() {
           <Button
             label={t('detail.reportSubmit')}
             loading={reportMutation.isPending}
-            onPress={() => {
-              setReportMessage(null);
-              void reportMutation.mutateAsync();
-            }}
+            onPress={submitReport}
           />
           <Button
             label={t('detail.reportCancel')}
@@ -612,16 +685,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  stickyBar: {
+  stickyWrap: {
     position: 'absolute',
     bottom: 0,
     start: 0,
     end: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
     backgroundColor: 'rgba(247,250,251,0.98)',
     borderTopWidth: 1,
     borderTopColor: colors.cardBorder,
@@ -631,6 +699,18 @@ const styles = StyleSheet.create({
       } as object,
       default: {},
     }),
+  },
+  stickyChatError: {
+    color: colors.danger,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  stickyBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
   reportSheet: {
     flex: 1,

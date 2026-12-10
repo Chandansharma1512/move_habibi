@@ -91,6 +91,8 @@ export const ar: TranslationKeys = {
   },
   detail: {
     messageSeller: 'راسل البائع',
+    ownListing: 'هذا إعلانك',
+    chatFailed: 'تعذر بدء المحادثة. حاول مرة أخرى.',
     save: 'حفظ',
     saved: 'محفوظ',
     report: 'الإبلاغ',

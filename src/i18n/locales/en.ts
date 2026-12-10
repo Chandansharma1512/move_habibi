@@ -89,6 +89,8 @@ export const en = {
   },
   detail: {
     messageSeller: 'Message seller',
+    ownListing: 'This is your listing',
+    chatFailed: 'Could not start the conversation. Please try again.',
     save: 'Save',
     saved: 'Saved',
     report: 'Report listing',
