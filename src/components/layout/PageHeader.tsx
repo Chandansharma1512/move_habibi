@@ -38,9 +38,10 @@ export function PageHeader({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   rule: {
-    width: 40,
-    height: 2,
+    width: 48,
+    height: 3,
     backgroundColor: colors.sand,
+    borderRadius: 2,
   },
   row: {
     flexDirection: 'row',
@@ -49,5 +50,5 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   copy: { flex: 1, gap: spacing.xs },
-  title: { fontSize: 26, lineHeight: 32 },
+  title: { fontSize: 28, lineHeight: 34 },
 });

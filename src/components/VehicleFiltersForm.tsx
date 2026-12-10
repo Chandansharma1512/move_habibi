@@ -7,7 +7,7 @@ import { TextField } from '@/src/components/ui/TextField';
 import { SelectField } from '@/src/components/ui/SelectField';
 import { Button } from '@/src/components/ui/Button';
 import { AppText } from '@/src/components/ui/AppText';
-import { colors, emirateOptions, spacing } from '@/src/theme/tokens';
+import { colors, emirateOptions, radii, spacing } from '@/src/theme/tokens';
 import {
   BODY_OPTIONS,
   FUEL_OPTIONS,
@@ -76,7 +76,14 @@ export function VehicleFiltersForm({
 
   return (
     <View style={styles.wrap}>
-      {title ? <AppText variant="title">{title}</AppText> : null}
+      {title ? (
+        <View style={styles.titleBlock}>
+          <View style={styles.titleRule} />
+          <AppText variant="title" style={styles.title}>
+            {title}
+          </AppText>
+        </View>
+      ) : null}
 
       <TextField
         label={t('browse.keyword')}
@@ -231,6 +238,14 @@ export function VehicleFiltersForm({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
+  titleBlock: { gap: 10, marginBottom: spacing.sm },
+  titleRule: {
+    width: 32,
+    height: 3,
+    backgroundColor: colors.sand,
+    borderRadius: 2,
+  },
+  title: { fontSize: 22, lineHeight: 28 },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
@@ -241,6 +256,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
   },
   applyBtn: {
-    minHeight: 52,
+    minHeight: 54,
+    borderRadius: radii.sm,
   },
 });

@@ -25,7 +25,7 @@ import { ErrorState } from '@/src/components/ErrorState';
 import { SeoHead } from '@/src/components/SeoHead';
 import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
-import { colors, layout, radii, spacing } from '@/src/theme/tokens';
+import { colors, layout, radii, shadows, spacing } from '@/src/theme/tokens';
 import {
   SORT_OPTIONS,
   browseQueryString,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   filtersScroll: {
-    padding: spacing.md,
+    padding: spacing.lg,
     paddingBottom: spacing.xxl,
   },
   results: { flex: 1, maxWidth: layout.max },
@@ -410,14 +410,15 @@ const styles = StyleSheet.create({
   resultsCount: {
     color: colors.ink,
     fontSize: 13,
+    letterSpacing: 0.1,
   },
   sortTrigger: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     backgroundColor: colors.paper,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
   },
   chipRow: {
     flexDirection: 'row',
@@ -426,12 +427,12 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   filterChip: {
-    backgroundColor: colors.chipBg,
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderColor: colors.sandMuted,
     borderRadius: radii.sm,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
   },
   filterChipText: {
     color: colors.ink,
@@ -444,17 +445,18 @@ const styles = StyleSheet.create({
   sortMenu: {
     backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
     borderRadius: radii.md,
     overflow: 'hidden',
+    ...shadows.lift,
   },
   sortOption: {
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  sortOptionActive: { backgroundColor: colors.chipBg },
+  sortOptionActive: { backgroundColor: colors.tealGlow },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.tile },
   gridItem: { flex: 1, minWidth: 148, maxWidth: 380 },
   columnWrap: { gap: spacing.tile },
@@ -467,5 +469,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
   },
 });

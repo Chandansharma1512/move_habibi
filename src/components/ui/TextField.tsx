@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.cardBorder,
     backgroundColor: colors.paper,
     borderRadius: radii.sm,
     paddingHorizontal: 14,
@@ -71,6 +71,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     paddingHorizontal: 13,
     paddingVertical: 12,
+    backgroundColor: colors.paper,
   },
   inputError: {
     borderColor: colors.danger,

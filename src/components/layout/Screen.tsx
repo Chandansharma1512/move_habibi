@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxl, flexGrow: 1 },
   body: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xl,
     paddingBottom: spacing.xl,
     gap: spacing.lg,
   },

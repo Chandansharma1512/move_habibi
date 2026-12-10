@@ -42,19 +42,21 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 0,
     alignSelf: 'flex-start',
+    backgroundColor: colors.paperWarm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 3,
   },
   item: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
     borderRadius: radii.sm,
-    backgroundColor: colors.chipBg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: 'transparent',
   },
   itemActive: {
     backgroundColor: colors.chipActive,
-    borderColor: colors.chipActive,
   },
 });
