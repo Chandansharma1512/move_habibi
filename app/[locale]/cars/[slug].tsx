@@ -58,6 +58,7 @@ export default function VehicleDetailScreen() {
   const [reportDetails, setReportDetails] = useState('');
   const [reportMessage, setReportMessage] = useState<string | null>(null);
   const [chatMessage, setChatMessage] = useState<string | null>(null);
+  const [favMessage, setFavMessage] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ['vehicle', slug],
@@ -78,12 +79,13 @@ export default function VehicleDetailScreen() {
 
   const favMutation = useMutation({
     mutationFn: async () => {
-      if (!vehicle) return;
+      if (!vehicle || isOwnListing) return;
       if (isSaved) await removeFavorite(vehicle.id);
       else await addFavorite(vehicle.id);
     },
     onMutate: async () => {
-      if (!vehicle) return;
+      if (!vehicle || isOwnListing) return;
+      setFavMessage(null);
       await qc.cancelQueries({ queryKey: ['favorites'] });
       const previous = qc.getQueryData<typeof favorites.data>(['favorites']);
       const current = previous ?? [];
@@ -97,11 +99,23 @@ export default function VehicleDetailScreen() {
       }
       return { previous };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err, _vars, ctx) => {
       if (ctx?.previous) qc.setQueryData(['favorites'], ctx.previous);
+      setFavMessage(
+        err instanceof ApiClientError ? err.message : t('common.error'),
+      );
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: ['favorites'] }),
   });
+
+  const toggleFavorite = () => {
+    if (isOwnListing) {
+      setFavMessage(t('detail.ownListing'));
+      return;
+    }
+    setFavMessage(null);
+    favMutation.mutate();
+  };
 
   const chatMutation = useMutation({
     mutationFn: async () => {
@@ -133,7 +147,9 @@ export default function VehicleDetailScreen() {
 
   const reportMutation = useMutation({
     mutationFn: async () => {
-      if (!vehicle) return;
+      if (!vehicle || isOwnListing) {
+        throw new ApiClientError(t('detail.ownListing'), 400);
+      }
       return createReport({
         vehicle_id: vehicle.id,
         reason: reportReason,
@@ -150,6 +166,25 @@ export default function VehicleDetailScreen() {
       );
     },
   });
+
+  const openReport = () => {
+    if (isOwnListing) {
+      setChatMessage(t('detail.ownListing'));
+      return;
+    }
+    setReportMessage(null);
+    setReportOpen(true);
+  };
+
+  const submitReport = () => {
+    if (isOwnListing) {
+      setReportMessage(t('detail.ownListing'));
+      setReportOpen(false);
+      return;
+    }
+    setReportMessage(null);
+    reportMutation.mutate();
+  };
 
   const photos = !vehicle
     ? []
@@ -309,30 +344,32 @@ export default function VehicleDetailScreen() {
                     onPress={() => requireAuth(startChat)}
                     style={styles.messageBtn}
                   />
-                  <Button
-                    label={isSaved ? t('detail.saved') : t('detail.save')}
-                    variant="secondary"
-                    loading={favMutation.isPending}
-                    onPress={() => requireAuth(() => void favMutation.mutateAsync())}
-                  />
+                  {!isOwnListing ? (
+                    <Button
+                      label={isSaved ? t('detail.saved') : t('detail.save')}
+                      variant="secondary"
+                      loading={favMutation.isPending}
+                      onPress={() => requireAuth(toggleFavorite)}
+                    />
+                  ) : null}
                 </View>
                 {chatMessage ? (
                   <AppText variant="caption" style={{ color: colors.danger }}>
                     {chatMessage}
                   </AppText>
                 ) : null}
-                <Pressable
-                  onPress={() =>
-                    requireAuth(() => {
-                      setReportMessage(null);
-                      setReportOpen(true);
-                    })
-                  }
-                >
-                  <AppText variant="caption" style={{ color: colors.sandDeep }}>
-                    {t('detail.report')}
+                {favMessage ? (
+                  <AppText variant="caption" style={{ color: colors.danger }}>
+                    {favMessage}
                   </AppText>
-                </Pressable>
+                ) : null}
+                {!isOwnListing ? (
+                  <Pressable onPress={() => requireAuth(openReport)}>
+                    <AppText variant="caption" style={{ color: colors.sandDeep }}>
+                      {t('detail.report')}
+                    </AppText>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
 
@@ -484,10 +521,7 @@ export default function VehicleDetailScreen() {
           <Button
             label={t('detail.reportSubmit')}
             loading={reportMutation.isPending}
-            onPress={() => {
-              setReportMessage(null);
-              void reportMutation.mutateAsync();
-            }}
+            onPress={submitReport}
           />
           <Button
             label={t('detail.reportCancel')}
