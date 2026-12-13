@@ -11,6 +11,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
@@ -20,6 +21,7 @@ import { ErrorState } from '@/src/components/ErrorState';
 import { getConversation, markRead, sendMessage } from '@/src/api/chat';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { vehicleTitle } from '@/src/utils/format';
+import { nativeInset } from '@/src/utils/safeArea';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 import { ApiClientError, type ChatMessage, type Locale } from '@/src/types/api';
 
@@ -50,6 +52,8 @@ export default function ChatThreadScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
+  const insets = useSafeAreaInsets();
+  const bottomInset = nativeInset(insets.bottom);
   const { locale: localeParam, id } = useLocalSearchParams<{
     locale: string;
     id: string;
@@ -188,7 +192,7 @@ export default function ChatThreadScreen() {
           )}
         </ScrollView>
 
-        <View style={styles.composer}>
+        <View style={[styles.composer, { paddingBottom: spacing.md + bottomInset }]}>
           <TextField
             value={text}
             onChangeText={setText}

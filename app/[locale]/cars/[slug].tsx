@@ -28,6 +28,7 @@ import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed, formatKm, vehiclePhoto, vehicleTitle } from '@/src/utils/format';
 import { colors, radii, shadows, spacing } from '@/src/theme/tokens';
 import { ApiClientError, type Locale } from '@/src/types/api';
+import { nativeInset } from '@/src/utils/safeArea';
 
 const REPORT_REASONS: { value: ReportReason; labelKey: string }[] = [
   { value: 'spam', labelKey: 'detail.reasonSpam' },
@@ -44,7 +45,8 @@ export default function VehicleDetailScreen() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isWide = width >= 900;
-  const topInset = Platform.OS === 'web' ? 0 : insets.top;
+  const topInset = nativeInset(insets.top);
+  const bottomInset = nativeInset(insets.bottom);
   const { locale: localeParam, slug } = useLocalSearchParams<{
     locale: string;
     slug: string;
@@ -242,7 +244,11 @@ export default function VehicleDetailScreen() {
         <AppText style={{ padding: spacing.lg }}>{t('detail.unavailable')}</AppText>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ paddingBottom: isWide ? spacing.xxl : 120 }}>
+          <ScrollView
+            contentContainerStyle={{
+              paddingBottom: isWide ? spacing.xxl : 120 + bottomInset,
+            }}
+          >
             {vehicle.status === 'expired' ? (
               <View style={styles.banner}>
                 <AppText style={{ color: colors.paper }}>{t('detail.ended')}</AppText>
@@ -455,7 +461,7 @@ export default function VehicleDetailScreen() {
           </ScrollView>
 
           {!isWide ? (
-            <View style={styles.stickyWrap}>
+            <View style={[styles.stickyWrap, { paddingBottom: bottomInset }]}>
               {chatMessage ? (
                 <AppText variant="caption" style={styles.stickyChatError}>
                   {chatMessage}
@@ -479,7 +485,15 @@ export default function VehicleDetailScreen() {
       )}
 
       <Modal visible={reportOpen} animationType="slide" onRequestClose={() => setReportOpen(false)}>
-        <View style={[styles.reportSheet, { paddingTop: topInset + spacing.xxl }]}>
+        <View
+          style={[
+            styles.reportSheet,
+            {
+              paddingTop: topInset + spacing.xxl,
+              paddingBottom: bottomInset + spacing.lg,
+            },
+          ]}
+        >
           <AppText variant="title">{t('detail.reportTitle')}</AppText>
           <AppText variant="caption">{t('detail.reportHint')}</AppText>
           <View style={styles.reasonList}>

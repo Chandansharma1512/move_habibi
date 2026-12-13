@@ -17,12 +17,14 @@ import { extractPaymentId } from '@/src/api/paymentId';
 import { getMySubscription } from '@/src/api/dealers';
 import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 
 export default function SellPaymentScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const [draftId, setDraftId] = useState<string | null>(getSellDraftId());
   const [ready, setReady] = useState(!!draftId);
@@ -86,7 +88,7 @@ export default function SellPaymentScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <SellProgress active="pay" />
         <AppText variant="title">{t('sell.publishTitle')}</AppText>
 
@@ -168,7 +170,7 @@ export default function SellPaymentScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   card: {
     backgroundColor: colors.paper,
     borderRadius: radii.sm,

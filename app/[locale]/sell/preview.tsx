@@ -22,6 +22,7 @@ import {
 import { previewVehicle } from '@/src/api/vehicles';
 import { formatAed, formatKm, vehiclePhoto, vehicleTitle } from '@/src/utils/format';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import type { Locale } from '@/src/types/api';
 
 export default function SellPreviewScreen() {
@@ -30,6 +31,7 @@ export default function SellPreviewScreen() {
   const { width } = useWindowDimensions();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const [draftId, setDraftId] = useState<string | null>(getSellDraftId());
   const [ready, setReady] = useState(!!draftId);
@@ -66,7 +68,7 @@ export default function SellPreviewScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <SellProgress active="preview" />
         <View style={styles.banner}>
           <AppText style={{ color: colors.paper }}>{t('sell.previewBanner')}</AppText>
@@ -184,7 +186,7 @@ export default function SellPreviewScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   banner: {
     backgroundColor: colors.inkSoft,
     padding: spacing.md,

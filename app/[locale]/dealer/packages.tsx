@@ -17,6 +17,7 @@ import { extractPaymentId } from '@/src/api/paymentId';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed } from '@/src/utils/format';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import { ApiClientError, type Locale } from '@/src/types/api';
 
 export default function DealerPackagesScreen() {
@@ -26,6 +27,7 @@ export default function DealerPackagesScreen() {
   const qc = useQueryClient();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
   const [error, setError] = useState<string | null>(null);
 
   const query = useQuery({
@@ -56,7 +58,7 @@ export default function DealerPackagesScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <AppText variant="title">{t('account.packages')}</AppText>
         <AppText muted>{t('dealers.packagesIntro')}</AppText>
         <AppText variant="caption">{t('dealers.entitlementPlaceholder')}</AppText>
@@ -107,7 +109,7 @@ export default function DealerPackagesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   card: {
     gap: spacing.sm,
     padding: spacing.md,

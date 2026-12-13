@@ -26,6 +26,7 @@ import { setSellDraftId } from '@/src/features/sell/draftStore';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed, vehicleTitle } from '@/src/utils/format';
 import { colors, radii, shadows, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import { ApiClientError, type Locale } from '@/src/types/api';
 
 /** Values sent to API status filters (must match live enum). */
@@ -54,6 +55,7 @@ export default function MyListingsScreen() {
   const qc = useQueryClient();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const [status, setStatus] = useState<string>('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -143,7 +145,7 @@ export default function MyListingsScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <PageHeader
           title={t('account.listings')}
           eyebrow={t('brand')}
@@ -305,7 +307,7 @@ export default function MyListingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   chips: { flexDirection: 'row', gap: spacing.sm, paddingBottom: spacing.xs },
   chip: {
     paddingHorizontal: 12,

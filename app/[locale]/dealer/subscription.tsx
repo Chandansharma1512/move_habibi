@@ -10,6 +10,7 @@ import { ErrorState } from '@/src/components/ErrorState';
 import { getMySubscription } from '@/src/api/dealers';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import type { Locale } from '@/src/types/api';
 
 function summarizeSubscription(data: unknown): string {
@@ -36,6 +37,7 @@ export default function DealerSubscriptionScreen() {
   const { user } = useAuth();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const query = useQuery({
     queryKey: ['dealer-subscription'],
@@ -47,7 +49,7 @@ export default function DealerSubscriptionScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <AppText variant="title">{t('dealers.subscriptionTitle')}</AppText>
         <AppText muted>{t('dealers.entitlementPlaceholder')}</AppText>
 
@@ -93,7 +95,7 @@ export default function DealerSubscriptionScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   card: {
     gap: spacing.sm,
     padding: spacing.md,
