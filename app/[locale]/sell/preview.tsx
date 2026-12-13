@@ -6,11 +6,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
+import { ApiMediaImage } from '@/src/components/ApiMediaImage';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { ErrorState } from '@/src/components/ErrorState';
@@ -98,9 +98,9 @@ export default function SellPreviewScreen() {
                   </View>
                 ) : (
                   photos.map((p) => (
-                    <Image
+                    <ApiMediaImage
                       key={p.id}
-                      source={{ uri: p.url }}
+                      uri={p.url}
                       style={[styles.hero, { width: Math.min(width - 32, 480) }]}
                       contentFit="cover"
                     />

@@ -29,6 +29,28 @@ function isDatabaseDownMessage(message: string): boolean {
   );
 }
 
+function isLikelyOffline(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    'onLine' in navigator &&
+    navigator.onLine === false
+  );
+}
+
+/**
+ * fetch() throws for true offline, CORS failures, and some native FormData URI bugs.
+ * Avoid always blaming the user's internet — that message was masking CORS/429/upload issues.
+ */
+function networkFailureMessage(err: unknown): string {
+  if (isLikelyOffline()) {
+    return 'You appear to be offline. Check your internet connection and try again.';
+  }
+  if (isDatabaseDownMessage(err instanceof Error ? err.message : '')) {
+    return 'The marketplace is temporarily unavailable. Please try again shortly.';
+  }
+  return 'Could not reach Move Habibi servers. If you are online, the marketplace may be temporarily unavailable or the request was blocked.';
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -58,16 +80,7 @@ export async function apiRequest<T>(
       signal,
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Network request failed';
-    throw new ApiClientError(
-      isDatabaseDownMessage(message)
-        ? 'The marketplace is temporarily unavailable. Please try again shortly.'
-        : 'Unable to reach Move Habibi. Check your connection and try again.',
-      0,
-      null,
-      'network',
-    );
+    throw new ApiClientError(networkFailureMessage(err), 0, null, 'network');
   }
 
   let payload: ApiEnvelope<T> | null = null;
@@ -131,13 +144,8 @@ export async function apiRequestWithMeta<T>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
-  } catch {
-    throw new ApiClientError(
-      'Unable to reach Move Habibi. Check your connection and try again.',
-      0,
-      null,
-      'network',
-    );
+  } catch (err) {
+    throw new ApiClientError(networkFailureMessage(err), 0, null, 'network');
   }
 
   const json = (await response.json()) as ApiEnvelope<T> & {

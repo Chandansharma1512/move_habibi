@@ -6,12 +6,12 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
+import { ApiMediaImage } from '@/src/components/ApiMediaImage';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { ErrorState } from '@/src/components/ErrorState';
@@ -157,7 +157,7 @@ export default function SellPhotosScreen() {
           <View style={styles.grid}>
             {photos.map((photo) => (
               <View key={photo.id} style={styles.slot}>
-                <Image source={{ uri: photo.url }} style={styles.thumb} contentFit="cover" />
+                <ApiMediaImage uri={photo.url} style={styles.thumb} contentFit="cover" />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('sell.removePhoto')}

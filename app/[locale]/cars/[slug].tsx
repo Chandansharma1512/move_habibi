@@ -9,13 +9,13 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { SeoHead } from '@/src/components/SeoHead';
+import { ApiMediaImage } from '@/src/components/ApiMediaImage';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
@@ -259,13 +259,11 @@ export default function VehicleDetailScreen() {
               <View style={[styles.gallery, isWide && { flex: 1.2 }]}>
                 <View style={styles.stage}>
                   {photos[photoIndex]?.url ? (
-                    <Image
-                      source={{ uri: photos[photoIndex].url }}
+                    <ApiMediaImage
+                      uri={photos[photoIndex].url}
                       style={styles.mainPhoto}
                       contentFit="cover"
-                      cachePolicy="memory-disk"
                       recyclingKey={`detail-main-${vehicle.id}-${photoIndex}`}
-                      priority="high"
                     />
                   ) : (
                     <View style={[styles.mainPhoto, { backgroundColor: colors.inkSoft }]} />
@@ -297,11 +295,10 @@ export default function VehicleDetailScreen() {
                 >
                   {photos.map((p, i) => (
                     <Pressable key={p.id} onPress={() => setPhotoIndex(i)}>
-                      <Image
-                        source={{ uri: p.url }}
+                      <ApiMediaImage
+                        uri={p.url}
                         style={[styles.thumb, i === photoIndex && styles.thumbActive]}
                         contentFit="cover"
-                        cachePolicy="memory-disk"
                         recyclingKey={`detail-thumb-${vehicle.id}-${p.id}`}
                       />
                     </Pressable>
