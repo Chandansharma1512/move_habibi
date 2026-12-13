@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { Vehicle } from '@/src/types/api';
 import { formatAed, formatKm, vehiclePhoto, vehicleTitle } from '@/src/utils/format';
 import { colors, placeholderCarImages, radii, shadows, spacing } from '@/src/theme/tokens';
+import { ApiMediaImage } from './ApiMediaImage';
 import { AppText } from './ui/AppText';
 
 type Props = {
@@ -68,14 +69,11 @@ export function VehicleTile({
       >
         <View style={styles.imageWrap}>
           {photo ? (
-            <Image
-              source={{ uri: photo }}
+            <ApiMediaImage
+              uri={photo}
               style={styles.image}
               contentFit="cover"
-              transition={220}
-              cachePolicy="memory-disk"
               recyclingKey={`vehicle-${vehicle.id}`}
-              accessibilityLabel={vehicleTitle(vehicle, locale)}
             />
           ) : (
             <>
