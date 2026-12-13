@@ -12,6 +12,7 @@ import { listMyPayments } from '@/src/api/payments';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed } from '@/src/utils/format';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import type { Locale } from '@/src/types/api';
 
 function formatWhen(value?: string, locale: Locale = 'en') {
@@ -30,6 +31,7 @@ export default function PaymentsScreen() {
   const router = useRouter();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const query = useQuery({
     queryKey: ['payments', 'mine'],
@@ -41,7 +43,7 @@ export default function PaymentsScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <AppText variant="title">{t('account.payments')}</AppText>
         <AppText muted>{t('account.paymentsHint')}</AppText>
         {!user ? (
@@ -89,7 +91,7 @@ export default function PaymentsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   row: {
     backgroundColor: colors.paper,
     borderRadius: radii.sm,

@@ -24,6 +24,7 @@ import {
 import { deletePhoto, previewVehicle, uploadPhotos } from '@/src/api/vehicles';
 import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 
 const MIN_PHOTOS = 4;
 const MAX_PHOTOS = 15;
@@ -34,6 +35,7 @@ export default function SellPhotosScreen() {
   const qc = useQueryClient();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const [draftId, setDraftId] = useState<string | null>(getSellDraftId());
   const [ready, setReady] = useState(!!draftId);
@@ -129,7 +131,7 @@ export default function SellPhotosScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <SellProgress active="photos" />
         <AppText variant="title">
           {t('sell.photoCount')} · {count}/{MAX_PHOTOS}
@@ -213,7 +215,7 @@ export default function SellPhotosScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   slot: {
     width: 104,

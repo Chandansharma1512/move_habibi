@@ -13,6 +13,7 @@ import {
 } from '@/src/components/navigation/ScreenHeader';
 import { colors, fonts, layout, shadows, spacing } from '@/src/theme/tokens';
 import { setStoredLocale } from '@/src/utils/localeStorage';
+import { nativeInset } from '@/src/utils/safeArea';
 import type { Locale } from '@/src/types/api';
 
 function useLocaleFromPath(): Locale {
@@ -37,7 +38,7 @@ export function SiteHeader({
   const isWide = width >= 900;
   const ink = overHero ? colors.paper : colors.ink;
   // Expo Router zeros insets on web — native-only top clearance without web layout shift.
-  const topInset = Platform.OS === 'web' ? 0 : insets.top;
+  const topInset = nativeInset(insets.top);
   // Native always; narrow web (phone layout) also gets back — wide desktop unchanged.
   const showBack = !isWide && !isTabRootPath(pathname);
   const chevron = I18nManager.isRTL ? '›' : '‹';

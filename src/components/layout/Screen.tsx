@@ -7,8 +7,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SiteHeader } from '@/src/components/SiteHeader';
 import { colors, layout, spacing } from '@/src/theme/tokens';
+import { nativeInset } from '@/src/utils/safeArea';
 
 type Props = {
   children: React.ReactNode;
@@ -26,6 +28,8 @@ export function Screen({
   headerOverHero = false,
 }: Props) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const bottomInset = nativeInset(insets.bottom);
   const isWide = width >= 900;
   const body = (
     <View
@@ -45,7 +49,7 @@ export function Screen({
       {!headerOverHero ? <SiteHeader /> : null}
       {scroll ? (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, { paddingBottom: spacing.xxl + bottomInset }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -61,7 +65,7 @@ export function Screen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
   flex: { flex: 1 },
-  scroll: { paddingBottom: spacing.xxl, flexGrow: 1 },
+  scroll: { flexGrow: 1 },
   body: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xl,

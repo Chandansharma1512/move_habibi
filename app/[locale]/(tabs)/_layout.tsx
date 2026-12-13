@@ -2,7 +2,12 @@ import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Platform, Text, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '@/src/theme/tokens';
+import { nativeInset } from '@/src/utils/safeArea';
+
+/** Content height for icons + labels (excludes system bottom inset). */
+const TAB_BAR_CONTENT_HEIGHT = 60;
 
 type TabSymbolName = {
   ios: 'house' | 'magnifyingglass' | 'plus' | 'envelope' | 'person';
@@ -42,7 +47,12 @@ function TabIcon({ name, color }: { name: TabSymbolName; color: string }) {
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const hideTabBar = Platform.OS === 'web' && width >= 900;
+  // Fixed height: 60 overrode React Navigation’s default bottom safe-area
+  // padding, so the tab bar sat under Android’s nav/gesture bar (and would
+  // also clip the iOS home indicator). Grow height by insets.bottom.
+  const bottomInset = nativeInset(insets.bottom);
 
   return (
     <Tabs
@@ -59,8 +69,9 @@ export default function TabsLayout() {
           : {
               backgroundColor: colors.paper,
               borderTopColor: colors.line,
-              height: 60,
+              height: TAB_BAR_CONTENT_HEIGHT + bottomInset,
               paddingTop: 4,
+              paddingBottom: bottomInset,
             },
         tabBarLabelStyle: {
           fontFamily: fonts.bodyMedium,

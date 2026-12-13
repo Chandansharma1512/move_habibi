@@ -18,6 +18,7 @@ import { VehicleTile } from '@/src/components/VehicleTile';
 import { getDealerBySlug } from '@/src/api/dealers';
 import { listVehicles } from '@/src/api/vehicles';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import type { Locale } from '@/src/types/api';
 
 export default function DealerProfileScreen() {
@@ -29,6 +30,7 @@ export default function DealerProfileScreen() {
     slug: string;
   }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const dealer = useQuery({
     queryKey: ['dealer', slug],
@@ -57,7 +59,7 @@ export default function DealerProfileScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         {dealer.isLoading ? (
           <ActivityIndicator color={colors.tealInk} />
         ) : dealer.isError ? (
@@ -129,7 +131,7 @@ export default function DealerProfileScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.sm },
   cover: {
     width: '100%',
     aspectRatio: 21 / 9,

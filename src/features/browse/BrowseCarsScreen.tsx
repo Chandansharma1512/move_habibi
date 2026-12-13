@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,7 @@ import { SeoHead } from '@/src/components/SeoHead';
 import { VehicleFiltersForm } from '@/src/components/VehicleFiltersForm';
 import { listVehicles } from '@/src/api/vehicles';
 import { colors, layout, radii, shadows, spacing } from '@/src/theme/tokens';
+import { nativeInset } from '@/src/utils/safeArea';
 import {
   SORT_OPTIONS,
   browseQueryString,
@@ -87,7 +87,8 @@ export function BrowseCarsScreen({ pathSegment = 'browse' }: BrowseCarsScreenPro
   const numColumns = width >= 1200 ? 3 : width >= 700 ? 2 : 2;
   const params = useLocalSearchParams();
   const locale = (params.locale === 'ar' ? 'ar' : 'en') as Locale;
-  const topInset = Platform.OS === 'web' ? 0 : insets.top;
+  const topInset = nativeInset(insets.top);
+  const bottomInset = nativeInset(insets.bottom);
 
   const initial = useMemo(
     () => filtersFromParams(params as Record<string, string | string[] | undefined>),
@@ -369,7 +370,12 @@ export function BrowseCarsScreen({ pathSegment = 'browse' }: BrowseCarsScreenPro
               </AppText>
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xxl }}>
+          <ScrollView
+            contentContainerStyle={{
+              padding: spacing.md,
+              paddingBottom: spacing.xxl + bottomInset,
+            }}
+          >
             <VehicleFiltersForm
               value={draft}
               onChange={setDraft}

@@ -21,6 +21,7 @@ import { SeoHead } from '@/src/components/SeoHead';
 import { listFavorites, removeFavorite } from '@/src/api/favorites';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { colors, layout, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import type { Locale, Vehicle } from '@/src/types/api';
 
 export default function FavoritesScreen() {
@@ -33,6 +34,7 @@ export default function FavoritesScreen() {
   const numColumns = isWide ? 3 : 2;
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const query = useQuery({
     queryKey: ['favorites'],
@@ -129,7 +131,11 @@ export default function FavoritesScreen() {
           renderItem={renderItem}
           ListHeaderComponent={header}
           columnWrapperStyle={numColumns > 1 ? styles.columnWrap : undefined}
-          contentContainerStyle={[styles.listContent, isWide && styles.listWide]}
+          contentContainerStyle={[
+            styles.listContent,
+            isWide && styles.listWide,
+            { paddingBottom: spacing.xxl + bottomInset },
+          ]}
           windowSize={7}
           maxToRenderPerBatch={8}
           initialNumToRender={6}
@@ -149,7 +155,6 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
   listWide: {

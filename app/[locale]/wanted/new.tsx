@@ -13,6 +13,7 @@ import { listMakes, listModelsForMake } from '@/src/api/catalog';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors, emirateOptions, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 
 export default function NewWantedScreen() {
   const { t, i18n } = useTranslation();
@@ -20,6 +21,7 @@ export default function NewWantedScreen() {
   const router = useRouter();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
   const isAr = i18n.language === 'ar';
 
   const [title, setTitle] = useState('');
@@ -82,7 +84,7 @@ export default function NewWantedScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <AppText variant="title">{t('wanted.new')}</AppText>
         <AppText variant="caption">{t('wanted.rulesNote')}</AppText>
         <TextField
@@ -183,7 +185,7 @@ export default function NewWantedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
 });

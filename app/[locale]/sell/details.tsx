@@ -21,6 +21,7 @@ import { createDraft, getVehicleById, updateDraft } from '@/src/api/vehicles';
 import { getMySubscription } from '@/src/api/dealers';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { colors, emirateOptions, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import {
   ApiClientError,
   type FuelType,
@@ -124,6 +125,7 @@ export default function SellDetailsScreen() {
     id?: string;
   }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
   const isAr = i18n.language === 'ar';
 
   const [ready, setReady] = useState(false);
@@ -363,7 +365,7 @@ export default function SellDetailsScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]} keyboardShouldPersistTaps="handled">
         <SellProgress active="details" />
 
         {existing.isLoading && vehicleId ? (
@@ -685,7 +687,7 @@ export default function SellDetailsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.xs, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.xs },
   row2: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
   multiline: { minHeight: 100, textAlignVertical: 'top' },

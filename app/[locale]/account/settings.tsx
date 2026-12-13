@@ -10,6 +10,7 @@ import { TextField } from '@/src/components/ui/TextField';
 import { changePassword, updateMe } from '@/src/api/auth';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { emirateOptions, colors, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import { setStoredLocale } from '@/src/utils/localeStorage';
 import { ApiClientError, type Locale } from '@/src/types/api';
 
@@ -19,6 +20,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const [firstName, setFirstName] = useState(user?.first_name ?? '');
   const [lastName, setLastName] = useState(user?.last_name ?? '');
@@ -123,7 +125,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <AppText variant="title">{t('account.settings')}</AppText>
         <AppText muted>{t('account.settingsHint')}</AppText>
 
@@ -197,5 +199,5 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
 });

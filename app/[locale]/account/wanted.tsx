@@ -18,6 +18,7 @@ import { deleteWanted, listMyWanted, updateWanted } from '@/src/api/wanted';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { formatAed } from '@/src/utils/format';
 import { colors, radii, spacing } from '@/src/theme/tokens';
+import { useNativeBottomInset } from '@/src/utils/safeArea';
 import { ApiClientError, type Locale } from '@/src/types/api';
 
 export default function MyWantedScreen() {
@@ -27,6 +28,7 @@ export default function MyWantedScreen() {
   const qc = useQueryClient();
   const { locale: localeParam } = useLocalSearchParams<{ locale: string }>();
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
+  const bottomInset = useNativeBottomInset();
 
   const query = useQuery({
     queryKey: ['wanted', 'mine'],
@@ -57,7 +59,7 @@ export default function MyWantedScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
         <View style={styles.headerRow}>
           <AppText variant="title">{t('account.wanted')}</AppText>
           {user ? (
@@ -141,7 +143,7 @@ export default function MyWantedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
