@@ -21,16 +21,21 @@ function buildFileName(asset: ImagePickerAsset, index: number, mime: string): st
 }
 
 /**
- * Android image-picker often returns `content://` (or similar) URIs. React Native's
- * FormData/fetch cannot read those and throws `TypeError: Network request failed`,
- * which the API client previously surfaced as a fake "internet" outage.
- * Copy into the app cache so upload always uses a `file://` path.
+ * Normalize picker URIs for React Native multipart upload (iOS + Android).
+ *
+ * RN `FormData` + `fetch` throws `TypeError: Network request failed` for:
+ * - Android `content://` / SAF URIs
+ * - iOS `ph://` / `assets-library://` URIs
+ * - iOS Simulator `file://` ImagePicker temp paths (NSURL request-token / handler failures)
+ *
+ * Always copy into the app cache so the upload body uses a stable `file://` we own.
+ * (Skipping copy for existing `file://` left the iOS simulator case broken.)
  */
 async function resolveNativeUploadUri(
   asset: ImagePickerAsset,
   index: number,
   fileName: string,
-): Promise<string> {
+): Promise<{ uri: string; name: string; type: string }> {
   const uri = asset.uri?.trim();
   if (!uri) {
     throw new ApiClientError(
@@ -41,20 +46,29 @@ async function resolveNativeUploadUri(
     );
   }
 
-  if (uri.startsWith('file://')) {
-    return uri;
+  // Prefer a concrete image/* MIME — Android/iOS FormData is picky about bare "image".
+  let type = asset.mimeType || 'image/jpeg';
+  if (type === 'image' || type === 'image/') type = 'image/jpeg';
+  if (type === 'image/jpg') type = 'image/jpeg';
+
+  // HEIC from Photos often fails server-side / multipart; keep jpeg name+type after copy when needed.
+  let name = fileName;
+  if (/\.heic$/i.test(name) || /\.heif$/i.test(name) || /image\/hei/i.test(type)) {
+    name = name.replace(/\.hei[cf]$/i, '.jpg');
+    if (!/\.jpe?g$/i.test(name)) name = `${name.replace(/\.[^.]+$/, '') || 'photo'}.jpg`;
+    type = 'image/jpeg';
   }
 
   try {
     const FileSystem = await import('expo-file-system/legacy');
     const cacheDir = FileSystem.cacheDirectory;
     if (!cacheDir) {
-      return uri;
+      return { uri, name, type };
     }
-    const safeName = fileName.replace(/[^\w.\-]+/g, '_');
+    const safeName = name.replace(/[^\w.\-]+/g, '_');
     const dest = `${cacheDir}sell-upload-${Date.now()}-${index}-${safeName}`;
     await FileSystem.copyAsync({ from: uri, to: dest });
-    return dest;
+    return { uri: dest, name, type };
   } catch (err) {
     const detail = err instanceof Error ? err.message : 'copy failed';
     throw new ApiClientError(
@@ -69,7 +83,8 @@ async function resolveNativeUploadUri(
 /**
  * Append picker assets to multipart FormData under field `photos`.
  * Web prefers `asset.file`; falls back to fetching the URI as a Blob.
- * Native copies non-file URIs into cache, then uses the RN FormData file shape.
+ * Native always copies into cache first (iOS simulator + Android), then appends
+ * the classic RN FormData file descriptor.
  */
 export async function appendPhotosToFormData(
   formData: FormData,
@@ -128,11 +143,11 @@ export async function appendPhotosToFormData(
       );
     }
 
-    const uri = await resolveNativeUploadUri(asset, index, name);
+    const prepared = await resolveNativeUploadUri(asset, index, name);
     formData.append('photos', {
-      uri,
-      name,
-      type,
+      uri: prepared.uri,
+      name: prepared.name,
+      type: prepared.type,
     } as unknown as Blob);
   }
 }
