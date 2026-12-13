@@ -1,5 +1,6 @@
 /**
- * Move Habibi design tokens — desert-dusk charcoal / sand / teal.
+ * Move Habibi design tokens — desert-dusk charcoal / sand / teal,
+ * nudged toward official logo forest green + sand-gold.
  * Premium UAE automotive marketplace: atmospheric surfaces, photo-forward
  * listing materials, strong AED hierarchy — not flat grey template shells.
  */
@@ -7,6 +8,8 @@ export const colors = {
   ink: '#0A1014',
   inkSoft: '#152025',
   inkLift: '#1E2A30',
+  /** Official logo forest green (squircle mark / splash) */
+  brandGreen: '#0A3D31',
   sand: '#D0B07E',
   sandDeep: '#A68452',
   sandMuted: 'rgba(208, 176, 126, 0.22)',
@@ -14,7 +17,8 @@ export const colors = {
   mistDeep: '#DDE5EA',
   paper: '#F8FBFC',
   paperWarm: '#F3F6F7',
-  tealInk: '#0C3840',
+  /** Slightly greener teal to sit closer to logo #0A3D31 */
+  tealInk: '#0A3A38',
   tealBright: '#1A6F7A',
   tealGlow: 'rgba(26, 111, 122, 0.14)',
   line: '#C8D3D9',

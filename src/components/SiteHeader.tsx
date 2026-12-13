@@ -6,6 +6,7 @@ import { I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './ui/AppText';
 import { Button } from './ui/Button';
+import { BrandLogo } from '@/src/components/BrandLogo';
 import {
   goBackOrFallback,
   isTabRootPath,
@@ -81,22 +82,12 @@ export function SiteHeader({
         ) : null}
 
         <Link href={`/${locale}` as `/`} asChild>
-          <Pressable accessibilityRole="link">
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t('brand')}
+          >
             <View style={styles.brandBlock}>
-              <AppText
-                variant="title"
-                style={{
-                  color: ink,
-                  fontSize: 19,
-                  letterSpacing: 1.1,
-                  fontFamily: fonts.display,
-                }}
-              >
-                {t('brand').toUpperCase()}
-              </AppText>
-              {isWide && !overHero ? (
-                <View style={styles.brandRule} />
-              ) : null}
+              <BrandLogo size={isWide ? 44 : 40} />
             </View>
           </Pressable>
         </Link>
@@ -223,13 +214,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   brandBlock: {
-    gap: 4,
-  },
-  brandRule: {
-    width: 28,
-    height: 2,
-    backgroundColor: colors.sand,
-    borderRadius: 1,
+    justifyContent: 'center',
   },
   links: {
     flex: 1,
