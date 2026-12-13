@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '@/src/components/layout/Screen';
 import { Surface } from '@/src/components/layout/Surface';
+import { BrandLogo } from '@/src/components/BrandLogo';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
@@ -27,14 +28,12 @@ export default function LoginScreen() {
     <Screen narrow contentStyle={styles.content}>
       <View style={styles.heroBand}>
         <LinearGradient
-          colors={[colors.inkSoft, colors.tealInk]}
+          colors={[colors.brandGreen, colors.tealInk]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
-        <AppText variant="overline" style={{ color: colors.sand }}>
-          {t('brand').toUpperCase()}
-        </AppText>
+        <BrandLogo size={56} />
         <AppText variant="headline" style={{ color: colors.paper }}>
           {t('auth.loginTitle')}
         </AppText>

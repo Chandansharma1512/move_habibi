@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Screen } from '@/src/components/layout/Screen';
 import { Surface } from '@/src/components/layout/Surface';
 import { SegmentedControl } from '@/src/components/layout/SegmentedControl';
+import { BrandLogo } from '@/src/components/BrandLogo';
 import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { TextField } from '@/src/components/ui/TextField';
@@ -32,12 +33,10 @@ export default function RegisterScreen() {
     <Screen narrow contentStyle={styles.content}>
       <View style={styles.heroBand}>
         <LinearGradient
-          colors={[colors.ink, colors.inkSoft]}
+          colors={[colors.brandGreen, colors.inkSoft]}
           style={StyleSheet.absoluteFill}
         />
-        <AppText variant="overline" style={{ color: colors.sand }}>
-          {t('brand').toUpperCase()}
-        </AppText>
+        <BrandLogo size={56} />
         <AppText variant="headline" style={{ color: colors.paper }}>
           {t('auth.registerTitle')}
         </AppText>
