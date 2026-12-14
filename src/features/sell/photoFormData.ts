@@ -5,6 +5,12 @@ import { ApiClientError } from '@/src/types/api';
 /** Matches Hostinger Multer limit (`File too large (max 8MB per image)`). */
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
+export type PreparedNativePhoto = {
+  uri: string;
+  name: string;
+  type: string;
+};
+
 function extensionForMime(mime: string): string {
   const subtype = (mime.split('/')[1] || 'jpeg').toLowerCase();
   if (subtype === 'jpeg') return 'jpg';
@@ -20,6 +26,21 @@ function buildFileName(asset: ImagePickerAsset, index: number, mime: string): st
   return raw.replace(/[^\w.\-()+ ]+/g, '_') || fallback;
 }
 
+function ensureFileUri(uri: string): string {
+  const trimmed = uri.trim();
+  if (
+    trimmed.startsWith('file://') ||
+    trimmed.startsWith('content://') ||
+    trimmed.startsWith('ph://') ||
+    trimmed.startsWith('assets-library://')
+  ) {
+    return trimmed;
+  }
+  // Absolute paths from some native APIs need an explicit file scheme for uploads.
+  if (trimmed.startsWith('/')) return `file://${trimmed}`;
+  return trimmed;
+}
+
 /**
  * Normalize picker URIs for React Native multipart upload (iOS + Android).
  *
@@ -27,15 +48,15 @@ function buildFileName(asset: ImagePickerAsset, index: number, mime: string): st
  * - Android `content://` / SAF URIs
  * - iOS `ph://` / `assets-library://` URIs
  * - iOS Simulator `file://` ImagePicker temp paths (NSURL request-token / handler failures)
+ * - and, on some Android devices, even after a cache copy when still going through RN fetch FormData
  *
- * Always copy into the app cache so the upload body uses a stable `file://` we own.
- * (Skipping copy for existing `file://` left the iOS simulator case broken.)
+ * Always copy into the app cache so the upload body uses a stable `file://` we own,
+ * then prefer `FileSystem.uploadAsync` (native OkHttp / NSURLSession) over RN fetch.
  */
-async function resolveNativeUploadUri(
+export async function prepareNativePhoto(
   asset: ImagePickerAsset,
   index: number,
-  fileName: string,
-): Promise<{ uri: string; name: string; type: string }> {
+): Promise<PreparedNativePhoto> {
   const uri = asset.uri?.trim();
   if (!uri) {
     throw new ApiClientError(
@@ -51,25 +72,55 @@ async function resolveNativeUploadUri(
   if (type === 'image' || type === 'image/') type = 'image/jpeg';
   if (type === 'image/jpg') type = 'image/jpeg';
 
+  let name = buildFileName(asset, index, type);
   // HEIC from Photos often fails server-side / multipart; keep jpeg name+type after copy when needed.
-  let name = fileName;
   if (/\.heic$/i.test(name) || /\.heif$/i.test(name) || /image\/hei/i.test(type)) {
     name = name.replace(/\.hei[cf]$/i, '.jpg');
     if (!/\.jpe?g$/i.test(name)) name = `${name.replace(/\.[^.]+$/, '') || 'photo'}.jpg`;
     type = 'image/jpeg';
   }
 
+  if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_PHOTO_BYTES) {
+    throw new ApiClientError(
+      `Photo is too large (max 8MB per image). Compress it or choose a smaller file.`,
+      400,
+      null,
+      'file_too_large',
+    );
+  }
+
   try {
     const FileSystem = await import('expo-file-system/legacy');
     const cacheDir = FileSystem.cacheDirectory;
     if (!cacheDir) {
-      return { uri, name, type };
+      throw new Error('cache directory unavailable');
     }
     const safeName = name.replace(/[^\w.\-]+/g, '_');
     const dest = `${cacheDir}sell-upload-${Date.now()}-${index}-${safeName}`;
     await FileSystem.copyAsync({ from: uri, to: dest });
-    return { uri: dest, name, type };
+
+    const preparedUri = ensureFileUri(dest);
+    const info = await FileSystem.getInfoAsync(preparedUri);
+    if (!info.exists || info.isDirectory) {
+      throw new Error('copied photo missing from cache');
+    }
+    if (typeof info.size === 'number') {
+      if (info.size <= 0) {
+        throw new Error('copied photo is empty');
+      }
+      if (info.size > MAX_PHOTO_BYTES) {
+        throw new ApiClientError(
+          `Photo is too large (max 8MB per image). Compress it or choose a smaller file.`,
+          400,
+          null,
+          'file_too_large',
+        );
+      }
+    }
+
+    return { uri: preparedUri, name: safeName, type };
   } catch (err) {
+    if (err instanceof ApiClientError) throw err;
     const detail = err instanceof Error ? err.message : 'copy failed';
     throw new ApiClientError(
       `Could not prepare photo for upload (${detail}). Try another image.`,
@@ -80,11 +131,20 @@ async function resolveNativeUploadUri(
   }
 }
 
+export async function prepareNativePhotos(
+  assets: ImagePickerAsset[],
+): Promise<PreparedNativePhoto[]> {
+  const prepared: PreparedNativePhoto[] = [];
+  for (let index = 0; index < assets.length; index += 1) {
+    prepared.push(await prepareNativePhoto(assets[index], index));
+  }
+  return prepared;
+}
+
 /**
  * Append picker assets to multipart FormData under field `photos`.
  * Web prefers `asset.file`; falls back to fetching the URI as a Blob.
- * Native always copies into cache first (iOS simulator + Android), then appends
- * the classic RN FormData file descriptor.
+ * Native callers should use `uploadPhotosNative` (uploadAsync) instead of FormData+fetch.
  */
 export async function appendPhotosToFormData(
   formData: FormData,
@@ -143,7 +203,8 @@ export async function appendPhotosToFormData(
       );
     }
 
-    const prepared = await resolveNativeUploadUri(asset, index, name);
+    // Native FormData path kept as a last-resort fallback for tests / unusual hosts.
+    const prepared = await prepareNativePhoto(asset, index);
     formData.append('photos', {
       uri: prepared.uri,
       name: prepared.name,

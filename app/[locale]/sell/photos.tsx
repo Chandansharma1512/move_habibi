@@ -16,12 +16,12 @@ import { AppText } from '@/src/components/ui/AppText';
 import { Button } from '@/src/components/ui/Button';
 import { ErrorState } from '@/src/components/ErrorState';
 import { SellProgress } from '@/src/features/sell/SellProgress';
-import { appendPhotosToFormData } from '@/src/features/sell/photoFormData';
+import { uploadVehiclePhotos } from '@/src/features/sell/photoUpload';
 import {
   getSellDraftId,
   hydrateSellDraftId,
 } from '@/src/features/sell/draftStore';
-import { deletePhoto, previewVehicle, uploadPhotos } from '@/src/api/vehicles';
+import { deletePhoto, previewVehicle } from '@/src/api/vehicles';
 import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 import { useNativeBottomInset } from '@/src/utils/safeArea';
@@ -65,9 +65,7 @@ export default function SellPhotosScreen() {
   const upload = useMutation({
     mutationFn: async (assets: ImagePicker.ImagePickerAsset[]) => {
       if (!draftId) throw new Error('Missing draft');
-      const formData = new FormData();
-      await appendPhotosToFormData(formData, assets);
-      return uploadPhotos(draftId, formData);
+      return uploadVehiclePhotos(draftId, assets);
     },
     onSuccess: async () => {
       setMessage(null);
@@ -75,6 +73,7 @@ export default function SellPhotosScreen() {
       await qc.invalidateQueries({ queryKey: ['vehicle-preview', draftId] });
     },
     onError: (err) => {
+      // Handled inline — never rethrow; avoids LogBox "Uncaught (in promise)" redbox.
       setError(err instanceof ApiClientError ? err.message : t('common.error'));
     },
   });
@@ -123,7 +122,8 @@ export default function SellPhotosScreen() {
       setMessage(t('sell.photoMax'));
       return;
     }
-    void upload.mutateAsync(assets);
+    // useMutation.mutate does not reject to the caller — errors stay in onError (inline toast).
+    upload.mutate(assets);
   };
 
   const canContinue = count >= MIN_PHOTOS;
@@ -163,7 +163,7 @@ export default function SellPhotosScreen() {
                   accessibilityLabel={t('sell.removePhoto')}
                   style={styles.remove}
                   disabled={remove.isPending}
-                  onPress={() => void remove.mutateAsync(photo.id)}
+                  onPress={() => remove.mutate(photo.id)}
                 >
                   <AppText variant="caption" style={{ color: colors.paper }}>
                     ✕
