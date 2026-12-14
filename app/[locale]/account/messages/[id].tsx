@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -47,6 +48,15 @@ function formatWhen(value?: string | null, locale: Locale = 'en') {
   }).format(d);
 }
 
+/**
+ * Chat-only keyboard avoidance.
+ * SiteHeader sits *outside* KAV, so offset is 0 (a hardcoded 64 over-padded and blanked the thread).
+ * Expo edge-to-edge Android does not resize the window — set behavior on both platforms.
+ * Do not restore global Screen KAV / softwareKeyboardLayoutMode here.
+ */
+const keyboardBehavior =
+  Platform.OS === 'ios' || Platform.OS === 'android' ? 'padding' : undefined;
+
 export default function ChatThreadScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -54,6 +64,7 @@ export default function ChatThreadScreen() {
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const bottomInset = nativeInset(insets.bottom);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const { locale: localeParam, id } = useLocalSearchParams<{
     locale: string;
     id: string;
@@ -61,6 +72,18 @@ export default function ChatThreadScreen() {
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
   const [text, setText] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const query = useQuery({
     queryKey: ['chat', 'thread', id],
@@ -123,13 +146,16 @@ export default function ChatThreadScreen() {
     );
   }
 
+  const composerPadBottom = spacing.md + (keyboardVisible ? 0 : bottomInset);
+
   return (
     <View style={styles.screen}>
       <SiteHeader />
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+        style={styles.flex}
+        behavior={keyboardBehavior}
+        keyboardVerticalOffset={0}
+        enabled={Platform.OS !== 'web'}
       >
         <View style={styles.threadHeader}>
           <Pressable onPress={() => router.push(`/${locale}/messages` as `/`)}>
@@ -154,7 +180,12 @@ export default function ChatThreadScreen() {
           ) : null}
         </View>
 
-        <ScrollView contentContainerStyle={styles.messages}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.messages}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        >
           {query.isLoading ? (
             <ActivityIndicator color={colors.tealInk} />
           ) : query.isError ? (
@@ -192,7 +223,7 @@ export default function ChatThreadScreen() {
           )}
         </ScrollView>
 
-        <View style={[styles.composer, { paddingBottom: spacing.md + bottomInset }]}>
+        <View style={[styles.composer, { paddingBottom: composerPadBottom }]}>
           <TextField
             value={text}
             onChangeText={setText}
@@ -215,6 +246,7 @@ export default function ChatThreadScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
+  flex: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md },
   threadHeader: {
     paddingHorizontal: spacing.md,
