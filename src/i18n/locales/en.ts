@@ -231,6 +231,8 @@ export const en = {
     submitRegister: 'Create account',
     noAccount: 'Need an account?',
     haveAccount: 'Already have an account?',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
   },
   account: {
     title: 'Account',
