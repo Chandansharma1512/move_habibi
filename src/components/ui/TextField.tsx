@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { useTranslation } from 'react-i18next';
 import { AppText } from './AppText';
 import { colors, fonts, radii, spacing } from '@/src/theme/tokens';
 
@@ -7,10 +16,26 @@ type Props = TextInputProps & {
   label?: string;
   error?: string;
   hint?: string;
+  /** When true with secureTextEntry, shows an accessible eye toggle. Default true. */
+  showSecureToggle?: boolean;
 };
 
-export function TextField({ label, error, hint, style, onFocus, onBlur, ...rest }: Props) {
+export function TextField({
+  label,
+  error,
+  hint,
+  style,
+  onFocus,
+  onBlur,
+  secureTextEntry,
+  showSecureToggle = true,
+  ...rest
+}: Props) {
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const canToggle = Boolean(secureTextEntry) && showSecureToggle;
+  const hidden = canToggle ? !revealed : Boolean(secureTextEntry);
 
   return (
     <View style={styles.wrap}>
@@ -19,24 +44,65 @@ export function TextField({ label, error, hint, style, onFocus, onBlur, ...rest 
           {label}
         </AppText>
       ) : null}
-      <TextInput
-        placeholderTextColor={colors.muted}
-        {...rest}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        style={[
-          styles.input,
-          focused && styles.inputFocused,
-          error ? styles.inputError : null,
-          style,
-        ]}
-      />
+      <View style={styles.inputRow}>
+        <TextInput
+          placeholderTextColor={colors.muted}
+          {...rest}
+          secureTextEntry={hidden}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            styles.input,
+            canToggle && styles.inputWithToggle,
+            focused && styles.inputFocused,
+            focused && canToggle && styles.inputFocusedWithToggle,
+            error ? styles.inputError : null,
+            style,
+          ]}
+        />
+        {canToggle ? (
+          <Pressable
+            onPress={() => setRevealed((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              revealed ? t('auth.hidePassword') : t('auth.showPassword')
+            }
+            accessibilityState={{ selected: revealed }}
+            hitSlop={10}
+            style={({ pressed }) => [
+              styles.toggle,
+              pressed && styles.togglePressed,
+            ]}
+          >
+            <SymbolView
+              name={
+                revealed
+                  ? {
+                      ios: 'eye.slash',
+                      android: 'visibility_off',
+                      web: 'visibility_off',
+                    }
+                  : {
+                      ios: 'eye',
+                      android: 'visibility',
+                      web: 'visibility',
+                    }
+              }
+              size={22}
+              tintColor={colors.sandDeep}
+              fallback={
+                <Text style={styles.toggleFallback}>{revealed ? 'Hide' : 'Show'}</Text>
+              }
+            />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? (
         <AppText variant="caption" style={styles.error}>
           {error}
@@ -54,6 +120,10 @@ const styles = StyleSheet.create({
     color: colors.sandDeep,
     marginBottom: 2,
   },
+  inputRow: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
   input: {
     borderWidth: 1,
     borderColor: colors.cardBorder,
@@ -66,15 +136,39 @@ const styles = StyleSheet.create({
     color: colors.ink,
     minHeight: 50,
   },
+  inputWithToggle: {
+    paddingEnd: 48,
+  },
   inputFocused: {
     borderColor: colors.sand,
     borderWidth: 2,
-    paddingHorizontal: 13,
+    paddingStart: 13,
+    paddingEnd: 13,
     paddingVertical: 12,
     backgroundColor: colors.paper,
   },
+  inputFocusedWithToggle: {
+    paddingEnd: 47,
+  },
   inputError: {
     borderColor: colors.danger,
+  },
+  toggle: {
+    position: 'absolute',
+    end: 10,
+    height: 36,
+    width: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.sm,
+  },
+  togglePressed: {
+    backgroundColor: colors.sandMuted,
+  },
+  toggleFallback: {
+    fontSize: 11,
+    fontFamily: fonts.bodyMedium,
+    color: colors.sandDeep,
   },
   error: {
     color: colors.danger,

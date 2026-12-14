@@ -233,6 +233,8 @@ export const ar: TranslationKeys = {
     submitRegister: 'إنشاء حساب',
     noAccount: 'ليس لديك حساب؟',
     haveAccount: 'لديك حساب؟',
+    showPassword: 'إظهار كلمة المرور',
+    hidePassword: 'إخفاء كلمة المرور',
   },
   account: {
     title: 'حسابي',
