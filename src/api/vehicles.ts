@@ -37,6 +37,7 @@ export function previewVehicle(id: string) {
   return apiRequest<Vehicle>(`/vehicles/${id}/preview`, { auth: true }).then(normalizeVehicle);
 }
 
+/** Low-level FormData upload (web / tests). Prefer `uploadVehiclePhotos` for sell flow. */
 export function uploadPhotos(id: string, formData: FormData) {
   return apiRequest<Vehicle>(`/vehicles/${id}/photos`, {
     method: 'POST',

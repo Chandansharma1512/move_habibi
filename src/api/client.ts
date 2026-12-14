@@ -51,6 +51,67 @@ function networkFailureMessage(err: unknown): string {
   return 'Could not reach Move Habibi servers. If you are online, the marketplace may be temporarily unavailable or the request was blocked.';
 }
 
+/**
+ * Shared envelope parsing for fetch() and native FileSystem.uploadAsync results.
+ * Throws ApiClientError on non-OK / success:false payloads.
+ */
+export async function interpretApiResponse<T>(
+  status: number,
+  text: string,
+  options: { auth?: boolean } = {},
+): Promise<T> {
+  let payload: ApiEnvelope<T> | null = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text) as ApiEnvelope<T>;
+    } catch {
+      payload = null;
+    }
+  }
+
+  if (status === 401 && options.auth) {
+    await clearToken();
+  }
+
+  if (status < 200 || status >= 300 || (payload && payload.success === false)) {
+    const message =
+      payload && 'message' in payload && payload.message
+        ? payload.message
+        : status === 413
+          ? 'Photo is too large for the server. Compress it or choose a smaller file.'
+          : status === 429
+            ? 'Too many requests. Please wait a moment and try again.'
+            : `Request failed (${status})`;
+    const friendly = isDatabaseDownMessage(message)
+      ? 'The marketplace is temporarily unavailable. Please try again shortly.'
+      : message;
+    throw new ApiClientError(
+      friendly,
+      status,
+      payload && 'errors' in payload ? payload.errors : null,
+      isDatabaseDownMessage(message)
+        ? 'db_down'
+        : status === 413
+          ? 'file_too_large'
+          : status === 429
+            ? 'rate_limited'
+            : undefined,
+    );
+  }
+
+  if (payload && 'data' in payload) {
+    return payload.data as T;
+  }
+
+  // Some endpoints may return bare success without data
+  return (payload as unknown as T) ?? (null as T);
+}
+
+export function toNetworkApiError(err: unknown): ApiClientError {
+  if (err instanceof ApiClientError) return err;
+  return new ApiClientError(networkFailureMessage(err), 0, null, 'network');
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -80,45 +141,11 @@ export async function apiRequest<T>(
       signal,
     });
   } catch (err) {
-    throw new ApiClientError(networkFailureMessage(err), 0, null, 'network');
+    throw toNetworkApiError(err);
   }
 
-  let payload: ApiEnvelope<T> | null = null;
   const text = await response.text();
-  if (text) {
-    try {
-      payload = JSON.parse(text) as ApiEnvelope<T>;
-    } catch {
-      payload = null;
-    }
-  }
-
-  if (response.status === 401 && auth) {
-    await clearToken();
-  }
-
-  if (!response.ok || (payload && payload.success === false)) {
-    const message =
-      payload && 'message' in payload && payload.message
-        ? payload.message
-        : `Request failed (${response.status})`;
-    const friendly = isDatabaseDownMessage(message)
-      ? 'The marketplace is temporarily unavailable. Please try again shortly.'
-      : message;
-    throw new ApiClientError(
-      friendly,
-      response.status,
-      payload && 'errors' in payload ? payload.errors : null,
-      isDatabaseDownMessage(message) ? 'db_down' : undefined,
-    );
-  }
-
-  if (payload && 'data' in payload) {
-    return payload.data as T;
-  }
-
-  // Some endpoints may return bare success without data
-  return (payload as unknown as T) ?? (null as T);
+  return interpretApiResponse<T>(response.status, text, { auth });
 }
 
 export async function apiRequestWithMeta<T>(
