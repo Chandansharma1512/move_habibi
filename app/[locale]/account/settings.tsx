@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  I18nManager,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { I18nManager, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SiteHeader } from '@/src/components/SiteHeader';
@@ -132,95 +125,81 @@ export default function SettingsScreen() {
   return (
     <View style={styles.screen}>
       <SiteHeader />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: spacing.xxl + bottomInset },
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }]}>
+        <AppText variant="title">{t('account.settings')}</AppText>
+        <AppText muted>{t('account.settingsHint')}</AppText>
+
+        <AppText variant="label">{t('account.profileSection')}</AppText>
+        <TextField
+          label={t('auth.firstName')}
+          value={firstName}
+          onChangeText={setFirstName}
+        />
+        <TextField
+          label={t('auth.lastName')}
+          value={lastName}
+          onChangeText={setLastName}
+        />
+        <TextField label={t('auth.phone')} value={phone} onChangeText={setPhone} />
+        <TextField label={t('sell.city')} value={city} onChangeText={setCity} />
+        <SelectField
+          label={t('home.emirate')}
+          value={emirate}
+          clearable
+          clearLabel={t('filters.any')}
+          options={emirateOptions.map((e) => ({ value: e, label: e }))}
+          onChange={setEmirate}
+        />
+        <SelectField
+          label={t('common.language')}
+          value={preferredLocale}
+          options={[
+            { value: 'en', label: t('account.localeEn') },
+            { value: 'ar', label: t('account.localeAr') },
           ]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        >
-          <AppText variant="title">{t('account.settings')}</AppText>
-          <AppText muted>{t('account.settingsHint')}</AppText>
+          onChange={(v) => setPreferredLocale(v === 'ar' ? 'ar' : 'en')}
+        />
+        <Button
+          label={t('account.saveProfile')}
+          loading={saving}
+          onPress={() => void saveProfile()}
+        />
 
-          <AppText variant="label">{t('account.profileSection')}</AppText>
-          <TextField
-            label={t('auth.firstName')}
-            value={firstName}
-            onChangeText={setFirstName}
-          />
-          <TextField
-            label={t('auth.lastName')}
-            value={lastName}
-            onChangeText={setLastName}
-          />
-          <TextField label={t('auth.phone')} value={phone} onChangeText={setPhone} />
-          <TextField label={t('sell.city')} value={city} onChangeText={setCity} />
-          <SelectField
-            label={t('home.emirate')}
-            value={emirate}
-            clearable
-            clearLabel={t('filters.any')}
-            options={emirateOptions.map((e) => ({ value: e, label: e }))}
-            onChange={setEmirate}
-          />
-          <SelectField
-            label={t('common.language')}
-            value={preferredLocale}
-            options={[
-              { value: 'en', label: t('account.localeEn') },
-              { value: 'ar', label: t('account.localeAr') },
-            ]}
-            onChange={(v) => setPreferredLocale(v === 'ar' ? 'ar' : 'en')}
-          />
-          <Button
-            label={t('account.saveProfile')}
-            loading={saving}
-            onPress={() => void saveProfile()}
-          />
+        <AppText variant="label" style={{ marginTop: spacing.lg }}>
+          {t('account.passwordSection')}
+        </AppText>
+        <TextField
+          label={t('account.currentPassword')}
+          value={currentPassword}
+          onChangeText={setCurrentPassword}
+          secureTextEntry
+          autoComplete="password"
+        />
+        <TextField
+          label={t('account.newPassword')}
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          autoComplete="new-password"
+        />
+        <Button
+          label={t('account.changePassword')}
+          variant="secondary"
+          loading={changingPw}
+          disabled={!currentPassword || !newPassword}
+          onPress={() => void savePassword()}
+        />
 
-          <AppText variant="label" style={{ marginTop: spacing.lg }}>
-            {t('account.passwordSection')}
-          </AppText>
-          <TextField
-            label={t('account.currentPassword')}
-            value={currentPassword}
-            onChangeText={setCurrentPassword}
-            secureTextEntry
-            autoComplete="password"
-          />
-          <TextField
-            label={t('account.newPassword')}
-            value={newPassword}
-            onChangeText={setNewPassword}
-            secureTextEntry
-            autoComplete="new-password"
-          />
-          <Button
-            label={t('account.changePassword')}
-            variant="secondary"
-            loading={changingPw}
-            disabled={!currentPassword || !newPassword}
-            onPress={() => void savePassword()}
-          />
-
-          {message ? (
-            <AppText style={{ color: colors.success }}>{message}</AppText>
-          ) : null}
-          {error ? <AppText style={{ color: colors.danger }}>{error}</AppText> : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        {message ? (
+          <AppText style={{ color: colors.success }}>{message}</AppText>
+        ) : null}
+        {error ? <AppText style={{ color: colors.danger }}>{error}</AppText> : null}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.mist },
-  flex: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md },
 });
