@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}});var t=r(d[0]),n=r(d[1]),s=r(d[2]);function u(){const{t:u}=(0,t.useTranslation)();return(0,s.jsx)(n.CmsPageScreen,{slug:"terms",fallbackTitle:u('cms.terms'),pathSegment:"terms"})}},804,[813,841,6]);

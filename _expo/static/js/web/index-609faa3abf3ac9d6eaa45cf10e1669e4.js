@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}}),r(d[0]),r(d[1]);var t=r(d[2]),n=r(d[3]);r(d[4]);var c=r(d[5]);function u(){(0,t.useLocalSearchParams)().locale;return(0,c.jsx)(n.BrowseCarsScreen,{pathSegment:"cars"})}},788,[12,104,809,822,832,6]);
