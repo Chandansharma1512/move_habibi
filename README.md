@@ -56,6 +56,15 @@ npm run android
 
 Web opens at `http://localhost:3000` by default (`npm run web`). The staging API CORS allowlist currently includes `http://localhost:3000` (not 8081).
 
+Production web export:
+
+```bash
+npx expo export -p web          # root host (output in dist/)
+npm run export:web:pages        # GitHub Pages project path /move_habibi
+```
+
+GitHub Pages also needs SPA fallback (`404.html`, written by the Pages export) and `.nojekyll` so `/_expo` assets are served.
+
 Typecheck:
 
 ```bash
