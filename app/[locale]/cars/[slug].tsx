@@ -54,7 +54,16 @@ export default function VehicleDetailScreen() {
   const locale = (localeParam === 'ar' ? 'ar' : 'en') as Locale;
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [photoIndex, setPhotoIndex] = useState(0);
+  const [photoState, setPhotoState] = useState({ slug: String(slug ?? ''), index: 0 });
+  const photoIndex = photoState.slug === String(slug ?? '') ? photoState.index : 0;
+  const setPhotoIndex = (index: number | ((current: number) => number)) => {
+    setPhotoState((state) => {
+      const currentSlug = String(slug ?? '');
+      const current = state.slug === currentSlug ? state.index : 0;
+      const next = typeof index === 'function' ? index(current) : index;
+      return { slug: currentSlug, index: next };
+    });
+  };
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason>('incorrect_info');
   const [reportDetails, setReportDetails] = useState('');
@@ -264,6 +273,11 @@ export default function VehicleDetailScreen() {
                       style={styles.mainPhoto}
                       contentFit="cover"
                       recyclingKey={`detail-main-${vehicle.id}-${photoIndex}`}
+                      onError={() => {
+                        setPhotoIndex((index) =>
+                          index + 1 < photos.length ? index + 1 : index,
+                        );
+                      }}
                     />
                   ) : (
                     <View style={[styles.mainPhoto, { backgroundColor: colors.inkSoft }]} />

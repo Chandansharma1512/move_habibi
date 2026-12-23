@@ -24,8 +24,16 @@ export function vehicleTitle(v: Vehicle, locale: Locale): string {
   return parts.join(' ') || 'Vehicle';
 }
 
+export function vehiclePhotoUrls(v: Vehicle): string[] {
+  const urls: string[] = [];
+  const push = (url?: string | null) => {
+    if (url && !urls.includes(url)) urls.push(url);
+  };
+  push(v.primary_photo_url);
+  for (const photo of v.photos ?? []) push(photo.url);
+  return urls;
+}
+
 export function vehiclePhoto(v: Vehicle): string | null {
-  if (v.primary_photo_url) return v.primary_photo_url;
-  if (v.photos?.[0]?.url) return v.photos[0].url;
-  return null;
+  return vehiclePhotoUrls(v)[0] ?? null;
 }
