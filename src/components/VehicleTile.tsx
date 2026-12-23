@@ -1,10 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import type { Vehicle } from '@/src/types/api';
-import { formatAed, formatKm, vehiclePhoto, vehicleTitle } from '@/src/utils/format';
+import { formatAed, formatKm, vehiclePhotoUrls, vehicleTitle } from '@/src/utils/format';
 import { colors, placeholderCarImages, radii, shadows, spacing } from '@/src/theme/tokens';
 import { ApiMediaImage } from './ApiMediaImage';
 import { AppText } from './ui/AppText';
@@ -25,7 +25,10 @@ export function VehicleTile({
 }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? 'ar' : 'en';
-  const photo = vehiclePhoto(vehicle);
+  const photos = vehiclePhotoUrls(vehicle);
+  const [photoState, setPhotoState] = useState({ id: vehicle.id, index: 0 });
+  const photoIndex = photoState.id === vehicle.id ? photoState.index : 0;
+  const photo = photos[photoIndex] ?? null;
   const scale = useRef(new Animated.Value(1)).current;
 
   const onHoverIn = () => {
@@ -73,7 +76,13 @@ export function VehicleTile({
               uri={photo}
               style={styles.image}
               contentFit="cover"
-              recyclingKey={`vehicle-${vehicle.id}`}
+              recyclingKey={`vehicle-${vehicle.id}-${photoIndex}`}
+              onError={() =>
+                setPhotoState((state) => ({
+                  id: vehicle.id,
+                  index: (state.id === vehicle.id ? state.index : 0) + 1,
+                }))
+              }
             />
           ) : (
             <>
