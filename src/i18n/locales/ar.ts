@@ -102,7 +102,7 @@ export const ar: TranslationKeys = {
     minYear: 'الحد الأدنى لسنة الصنع',
     type: 'نوع المركبة',
     allTypes: 'جميع أنواع المركبات',
-    typeCars: 'سيارات / دفع رباعي',
+    typeCars: 'سيارات',
     typeMotorbikes: 'دراجات نارية',
     typeBoats: 'قوارب',
     typeCommercial: 'مركبات تجارية',

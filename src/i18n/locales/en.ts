@@ -100,7 +100,7 @@ export const en = {
     minYear: 'Minimum year',
     type: 'Type',
     allTypes: 'All types',
-    typeCars: 'Cars/SUVs',
+    typeCars: 'Cars',
     typeMotorbikes: 'Motorbikes',
     typeBoats: 'Boats',
     typeCommercial: 'Commercial',
