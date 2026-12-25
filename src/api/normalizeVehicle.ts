@@ -58,11 +58,22 @@ export function normalizeVehicle<T extends RawVehicle | null | undefined>(vehicl
     null;
 
   const { images: _images, primary_image_url: _primaryImage, ...rest } = vehicle;
+  const specs =
+    rest.specifications && typeof rest.specifications === 'object'
+      ? rest.specifications
+      : null;
+  const specValue = (key: string) => {
+    const value = specs?.[key];
+    return typeof value === 'string' && value.trim() ? value : null;
+  };
 
   return {
     ...rest,
     photos,
     primary_photo_url,
+    regional_specs: rest.regional_specs ?? specValue('regional_specs') ?? specValue('specs'),
+    steering: rest.steering ?? specValue('steering'),
+    vehicle_type: rest.vehicle_type ?? specValue('vehicle_type') ?? specValue('type'),
   } as T;
 }
 

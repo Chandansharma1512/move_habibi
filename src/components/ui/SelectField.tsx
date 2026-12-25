@@ -18,6 +18,7 @@ type Props = {
   /** Allow clearing to empty string */
   clearable?: boolean;
   clearLabel?: string;
+  dense?: boolean;
 };
 
 /**
@@ -32,12 +33,13 @@ export function SelectField({
   disabled,
   clearable,
   clearLabel = 'Any',
+  dense,
 }: Props) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, dense && styles.wrapDense]}>
       {label ? (
         <AppText variant="overline" style={[styles.label, { color: colors.sandDeep }]}>
           {label}
@@ -47,11 +49,21 @@ export function SelectField({
         accessibilityRole="button"
         disabled={disabled}
         onPress={() => setOpen((v) => !v)}
-        style={[styles.trigger, disabled && styles.disabled, open && styles.triggerOpen]}
+        style={[
+          styles.trigger,
+          dense && styles.triggerDense,
+          disabled && styles.disabled,
+          open && styles.triggerOpen,
+          open && dense && styles.triggerOpenDense,
+        ]}
       >
         <AppText
           variant="body"
-          style={{ color: selected ? colors.ink : colors.muted, flex: 1 }}
+          style={{
+            color: selected ? colors.ink : colors.muted,
+            flex: 1,
+            fontSize: dense ? 13 : 15,
+          }}
           numberOfLines={1}
         >
           {selected?.label ?? placeholder ?? clearLabel}
@@ -67,7 +79,7 @@ export function SelectField({
                   onChange('');
                   setOpen(false);
                 }}
-                style={styles.option}
+                style={[styles.option, dense && styles.optionDense]}
               >
                 <AppText muted>{clearLabel}</AppText>
               </Pressable>
@@ -79,11 +91,15 @@ export function SelectField({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                style={[styles.option, opt.value === value && styles.optionActive]}
+                style={[
+                  styles.option,
+                  dense && styles.optionDense,
+                  opt.value === value && styles.optionActive,
+                ]}
               >
                 <AppText
                   variant="label"
-                  style={{ color: opt.value === value ? colors.tealInk : colors.ink }}
+                  style={{ color: opt.value === value ? colors.sandDeep : colors.ink, fontSize: dense ? 13 : 14 }}
                 >
                   {opt.label}
                 </AppText>
@@ -98,40 +114,53 @@ export function SelectField({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs, marginBottom: spacing.md, zIndex: 1 },
+  wrapDense: { marginBottom: spacing.sm, gap: 3 },
   label: { marginBottom: 2 },
   trigger: {
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.field,
     borderRadius: radii.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    minHeight: 50,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
+  triggerDense: {
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
   triggerOpen: {
     borderColor: colors.sand,
     borderWidth: 2,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  triggerOpenDense: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
   disabled: { opacity: 0.5 },
   menu: {
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     backgroundColor: colors.paper,
-    marginTop: -spacing.sm,
+    marginTop: -spacing.xs,
     overflow: 'hidden',
   },
-  menuScroll: { maxHeight: 220 },
+  menuScroll: { maxHeight: 200 },
   option: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
+  },
+  optionDense: {
+    paddingVertical: 8,
   },
   optionActive: {
     backgroundColor: colors.tealGlow,

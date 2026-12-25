@@ -1,4 +1,4 @@
-import type { ListingType, VehicleFilters, VehicleSort } from '@/src/types/api';
+import type { ListingType, Vehicle, VehicleFilters, VehicleSort } from '@/src/types/api';
 
 const SORTS: VehicleSort[] = [
   'newest',
@@ -9,6 +9,8 @@ const SORTS: VehicleSort[] = [
   'mileage_asc',
   'mileage_desc',
 ];
+
+export type VehicleTypeFilter = 'cars' | 'motorbikes' | 'boats' | 'commercial' | '';
 
 export type BrowseFilterState = {
   q: string;
@@ -26,6 +28,9 @@ export type BrowseFilterState = {
   fuel_type: string;
   body_type: string;
   colour: string;
+  regional_specs: string;
+  steering: string;
+  vehicle_type: VehicleTypeFilter;
   listing_type: ListingType | 'all';
   sort: VehicleSort;
 };
@@ -46,6 +51,9 @@ export const emptyBrowseFilters = (): BrowseFilterState => ({
   fuel_type: '',
   body_type: '',
   colour: '',
+  regional_specs: '',
+  steering: '',
+  vehicle_type: '',
   listing_type: 'all',
   sort: 'newest',
 });
@@ -55,18 +63,21 @@ function firstParam(value: string | string[] | undefined): string {
   return value ?? '';
 }
 
+const VEHICLE_TYPES: VehicleTypeFilter[] = ['cars', 'motorbikes', 'boats', 'commercial'];
+
 /** Parse Expo Router search params into browse filter state. */
 export function filtersFromParams(
   params: Record<string, string | string[] | undefined>,
 ): BrowseFilterState {
   const listing = firstParam(params.listing_type);
   const sortRaw = firstParam(params.sort) as VehicleSort;
+  const typeRaw = firstParam(params.vehicle_type) as VehicleTypeFilter;
   return {
     q: firstParam(params.q),
     make_id: firstParam(params.make_id),
     model_id: firstParam(params.model_id),
     emirate: firstParam(params.emirate),
-    city: firstParam(params.city),
+    city: '',
     year_min: firstParam(params.year_min),
     year_max: firstParam(params.year_max),
     price_min: firstParam(params.price_min),
@@ -77,6 +88,9 @@ export function filtersFromParams(
     fuel_type: firstParam(params.fuel_type),
     body_type: firstParam(params.body_type),
     colour: firstParam(params.colour),
+    regional_specs: firstParam(params.regional_specs),
+    steering: firstParam(params.steering),
+    vehicle_type: VEHICLE_TYPES.includes(typeRaw) ? typeRaw : '',
     listing_type:
       listing === 'private' || listing === 'dealer' ? listing : 'all',
     sort: SORTS.includes(sortRaw) ? sortRaw : 'newest',
@@ -92,7 +106,6 @@ export function filtersToQueryRecord(
     ['make_id', state.make_id],
     ['model_id', state.model_id],
     ['emirate', state.emirate],
-    ['city', state.city],
     ['year_min', state.year_min],
     ['year_max', state.year_max],
     ['price_min', state.price_min],
@@ -103,6 +116,9 @@ export function filtersToQueryRecord(
     ['fuel_type', state.fuel_type],
     ['body_type', state.body_type],
     ['colour', state.colour],
+    ['regional_specs', state.regional_specs],
+    ['steering', state.steering],
+    ['vehicle_type', state.vehicle_type],
   ];
   for (const [key, value] of entries) {
     if (value) out[key] = value;
@@ -123,7 +139,6 @@ export function toVehicleFilters(
     make_id: state.make_id || undefined,
     model_id: state.model_id || undefined,
     emirate: state.emirate || undefined,
-    city: state.city || undefined,
     year_min: num(state.year_min),
     year_max: num(state.year_max),
     price_min: num(state.price_min),
@@ -134,6 +149,9 @@ export function toVehicleFilters(
     fuel_type: state.fuel_type || undefined,
     body_type: state.body_type || undefined,
     colour: state.colour || undefined,
+    regional_specs: state.regional_specs || undefined,
+    steering: state.steering || undefined,
+    vehicle_type: state.vehicle_type || undefined,
     listing_type: state.listing_type === 'all' ? undefined : state.listing_type,
     sort: state.sort,
     page,
@@ -145,6 +163,35 @@ export function browseQueryString(state: BrowseFilterState): string {
   const params = new URLSearchParams(filtersToQueryRecord(state));
   const s = params.toString();
   return s ? `?${s}` : '';
+}
+
+function normalizeToken(value: string | null | undefined): string {
+  return (value ?? '').trim().toLowerCase();
+}
+
+function vehicleTypeOf(vehicle: Vehicle): string {
+  const raw = normalizeToken(vehicle.vehicle_type);
+  if (raw.includes('motor')) return 'motorbikes';
+  if (raw.includes('boat')) return 'boats';
+  if (raw.includes('commercial')) return 'commercial';
+  if (raw.includes('car') || raw.includes('suv')) return 'cars';
+  return 'cars';
+}
+
+/** Client-side match for filters the listing API does not currently apply. */
+export function matchesLocalFilters(vehicle: Vehicle, state: BrowseFilterState): boolean {
+  if (state.vehicle_type && vehicleTypeOf(vehicle) !== state.vehicle_type) return false;
+  if (state.regional_specs) {
+    const specs = normalizeToken(vehicle.regional_specs);
+    if (specs && specs !== normalizeToken(state.regional_specs)) return false;
+    if (!specs) return false;
+  }
+  if (state.steering) {
+    const steering = normalizeToken(vehicle.steering);
+    if (!steering) return false;
+    if (!steering.includes(normalizeToken(state.steering).slice(0, 3))) return false;
+  }
+  return true;
 }
 
 export const TRANSMISSION_OPTIONS = [
@@ -172,6 +219,52 @@ export const BODY_OPTIONS = [
   { value: 'van', labelKey: 'filters.van' },
   { value: 'other', labelKey: 'filters.other' },
 ] as const;
+
+export const COLOUR_OPTIONS = [
+  'Black',
+  'White',
+  'Silver',
+  'Grey',
+  'Blue',
+  'Red',
+  'Green',
+  'Brown',
+  'Beige',
+  'Gold',
+  'Orange',
+  'Yellow',
+  'Purple',
+  'Burgundy',
+  'Other',
+] as const;
+
+export const SPECS_OPTIONS = [
+  { value: 'GCC', labelKey: 'filters.specsGcc' },
+  { value: 'American', labelKey: 'filters.specsAmerican' },
+  { value: 'Korean', labelKey: 'filters.specsKorean' },
+  { value: 'Japanese', labelKey: 'filters.specsJapanese' },
+  { value: 'Chinese', labelKey: 'filters.specsChinese' },
+  { value: 'Others', labelKey: 'filters.other' },
+] as const;
+
+export const STEERING_OPTIONS = [
+  { value: 'LHD', labelKey: 'filters.steeringLhd' },
+  { value: 'RHD', labelKey: 'filters.steeringRhd' },
+] as const;
+
+export const VEHICLE_TYPE_OPTIONS = [
+  { value: 'cars', labelKey: 'filters.typeCars' },
+  { value: 'motorbikes', labelKey: 'filters.typeMotorbikes' },
+  { value: 'boats', labelKey: 'filters.typeBoats' },
+  { value: 'commercial', labelKey: 'filters.typeCommercial' },
+] as const;
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+export const YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR + 1 - 1989 }, (_, i) => {
+  const y = String(CURRENT_YEAR + 1 - i);
+  return { value: y, label: y };
+});
 
 export const SORT_OPTIONS: { value: VehicleSort; labelKey: string }[] = [
   { value: 'newest', labelKey: 'browse.newest' },

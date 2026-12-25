@@ -31,6 +31,7 @@ import {
   browseQueryString,
   emptyBrowseFilters,
   filtersFromParams,
+  matchesLocalFilters,
   toVehicleFilters,
   type BrowseFilterState,
 } from '@/src/utils/vehicleFilters';
@@ -70,6 +71,22 @@ function activeFilterChips(state: BrowseFilterState, t: (k: string) => string) {
     chips.push({ key: 'fuel', label: state.fuel_type, clear: { fuel_type: '' } });
   if (state.body_type)
     chips.push({ key: 'body', label: state.body_type, clear: { body_type: '' } });
+  if (state.vehicle_type)
+    chips.push({
+      key: 'vehicle_type',
+      label: state.vehicle_type,
+      clear: { vehicle_type: '' },
+    });
+  if (state.colour)
+    chips.push({ key: 'colour', label: state.colour, clear: { colour: '' } });
+  if (state.regional_specs)
+    chips.push({
+      key: 'regional_specs',
+      label: state.regional_specs,
+      clear: { regional_specs: '' },
+    });
+  if (state.steering)
+    chips.push({ key: 'steering', label: state.steering, clear: { steering: '' } });
   return chips;
 }
 
@@ -152,7 +169,9 @@ export function BrowseCarsScreen({ pathSegment = 'browse' }: BrowseCarsScreenPro
       last.meta?.hasNextPage ? (last.meta.page ?? 1) + 1 : undefined,
   });
 
-  const vehicles = query.data?.pages.flatMap((p) => p.data) ?? [];
+  const vehicles = (query.data?.pages.flatMap((p) => p.data) ?? []).filter((vehicle) =>
+    matchesLocalFilters(vehicle, applied),
+  );
   const total = query.data?.pages[0]?.meta?.total;
   const chips = activeFilterChips(applied, t);
 

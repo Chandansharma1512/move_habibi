@@ -15,7 +15,7 @@ export default function Root({ children }: PropsWithChildren) {
         />
         <meta property="og:site_name" content="Move Habibi" />
         <meta property="og:type" content="website" />
-        <meta name="theme-color" content="#0B1215" />
+        <meta name="theme-color" content="#EEE7DA" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
       </head>
@@ -26,6 +26,6 @@ export default function Root({ children }: PropsWithChildren) {
 
 const responsiveBackground = `
 body {
-  background-color: #E8EEF0;
+  background-color: #EEE7DA;
 }
 `;

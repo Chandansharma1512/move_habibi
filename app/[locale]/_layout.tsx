@@ -23,6 +23,10 @@ export default function LocaleLayout() {
         I18nManager.allowRTL(shouldRtl);
         I18nManager.forceRTL(shouldRtl);
       }
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.documentElement.lang = locale;
+        document.documentElement.dir = shouldRtl ? 'rtl' : 'ltr';
+      }
     })();
   }, [locale, i18n]);
 

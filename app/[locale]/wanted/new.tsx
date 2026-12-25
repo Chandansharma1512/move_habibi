@@ -13,6 +13,8 @@ import { listMakes, listModelsForMake } from '@/src/api/catalog';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { ApiClientError, type Locale } from '@/src/types/api';
 import { colors, emirateOptions, spacing } from '@/src/theme/tokens';
+import { digitsOnly } from '@/src/utils/digits';
+import { YEAR_OPTIONS } from '@/src/utils/vehicleFilters';
 import { useNativeBottomInset } from '@/src/utils/safeArea';
 
 export default function NewWantedScreen() {
@@ -140,27 +142,32 @@ export default function NewWantedScreen() {
         />
         <View style={styles.row}>
           <View style={styles.half}>
-            <TextField
+            <SelectField
               label={t('wanted.yearFrom')}
               value={yearMin}
-              onChangeText={setYearMin}
-              keyboardType="numeric"
+              options={YEAR_OPTIONS}
+              onChange={setYearMin}
+              clearable
+              clearLabel={t('filters.anyYear')}
             />
           </View>
           <View style={styles.half}>
-            <TextField
+            <SelectField
               label={t('wanted.yearTo')}
               value={yearMax}
-              onChangeText={setYearMax}
-              keyboardType="numeric"
+              options={YEAR_OPTIONS}
+              onChange={setYearMax}
+              clearable
+              clearLabel={t('filters.anyYear')}
             />
           </View>
         </View>
         <TextField
           label={t('home.priceUpTo')}
           value={priceMax}
-          onChangeText={setPriceMax}
-          keyboardType="numeric"
+          onChangeText={(v) => setPriceMax(digitsOnly(v))}
+          keyboardType="number-pad"
+          inputMode="numeric"
         />
         <TextField
           label={t('wanted.notes')}
