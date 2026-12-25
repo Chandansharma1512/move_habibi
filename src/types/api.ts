@@ -139,6 +139,10 @@ export interface Vehicle {
   transmission?: Transmission | null;
   fuel_type?: FuelType | null;
   body_type?: string | null;
+  regional_specs?: string | null;
+  steering?: string | null;
+  vehicle_type?: string | null;
+  specifications?: Record<string, unknown> | null;
   doors?: number | null;
   seats?: number | null;
   engine_size?: string | null;
@@ -187,6 +191,9 @@ export interface VehicleDraft {
   transmission?: Transmission;
   fuel_type?: FuelType;
   body_type?: string;
+  regional_specs?: string;
+  steering?: string;
+  vehicle_type?: string;
   doors?: number;
   seats?: number;
   engine_size?: string;
@@ -224,6 +231,9 @@ export interface VehicleFilters {
   fuel_type?: string;
   body_type?: string;
   colour?: string;
+  regional_specs?: string;
+  steering?: string;
+  vehicle_type?: string;
   dealer_profile_id?: string;
   q?: string;
   sort?: VehicleSort;

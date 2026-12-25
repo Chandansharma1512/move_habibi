@@ -16,6 +16,7 @@ type Props = TextInputProps & {
   label?: string;
   error?: string;
   hint?: string;
+  dense?: boolean;
   /** When true with secureTextEntry, shows an accessible eye toggle. Default true. */
   showSecureToggle?: boolean;
 };
@@ -29,6 +30,7 @@ export function TextField({
   onBlur,
   secureTextEntry,
   showSecureToggle = true,
+  dense,
   ...rest
 }: Props) {
   const { t } = useTranslation();
@@ -38,7 +40,7 @@ export function TextField({
   const hidden = canToggle ? !revealed : Boolean(secureTextEntry);
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, dense && styles.wrapDense]}>
       {label ? (
         <AppText variant="overline" style={styles.label}>
           {label}
@@ -47,6 +49,7 @@ export function TextField({
       <View style={styles.inputRow}>
         <TextInput
           placeholderTextColor={colors.muted}
+          accessibilityLabel={label}
           {...rest}
           secureTextEntry={hidden}
           onFocus={(e) => {
@@ -59,8 +62,10 @@ export function TextField({
           }}
           style={[
             styles.input,
+            dense && styles.inputDense,
             canToggle && styles.inputWithToggle,
             focused && styles.inputFocused,
+            focused && dense && styles.inputFocusedDense,
             focused && canToggle && styles.inputFocusedWithToggle,
             error ? styles.inputError : null,
             style,
@@ -116,6 +121,7 @@ export function TextField({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs, marginBottom: spacing.md },
+  wrapDense: { marginBottom: spacing.sm, gap: 3 },
   label: {
     color: colors.sandDeep,
     marginBottom: 2,
@@ -127,14 +133,20 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.field,
     borderRadius: radii.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     fontFamily: fonts.body,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.ink,
-    minHeight: 50,
+    minHeight: 44,
+  },
+  inputDense: {
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 13,
   },
   inputWithToggle: {
     paddingEnd: 48,
@@ -145,7 +157,10 @@ const styles = StyleSheet.create({
     paddingStart: 13,
     paddingEnd: 13,
     paddingVertical: 12,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.field,
+  },
+  inputFocusedDense: {
+    paddingVertical: 5,
   },
   inputFocusedWithToggle: {
     paddingEnd: 47,

@@ -21,6 +21,13 @@ import { createDraft, getVehicleById, updateDraft } from '@/src/api/vehicles';
 import { getMySubscription } from '@/src/api/dealers';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { colors, emirateOptions, spacing } from '@/src/theme/tokens';
+import { digitsOnly } from '@/src/utils/digits';
+import {
+  COLOUR_OPTIONS,
+  SPECS_OPTIONS,
+  STEERING_OPTIONS,
+  VEHICLE_TYPE_OPTIONS,
+} from '@/src/utils/vehicleFilters';
 import { useNativeBottomInset } from '@/src/utils/safeArea';
 import {
   ApiClientError,
@@ -58,6 +65,9 @@ function applyVehicleToForm(
     setTrim: (v: string) => void;
     setColour: (v: string) => void;
     setColourAr: (v: string) => void;
+    setVehicleType: (v: string) => void;
+    setRegionalSpecs: (v: string) => void;
+    setSteering: (v: string) => void;
     setTransmission: (v: string) => void;
     setFuel: (v: string) => void;
     setBody: (v: string) => void;
@@ -91,6 +101,9 @@ function applyVehicleToForm(
   setters.setTrim(v.trim || '');
   setters.setColour(v.colour || '');
   setters.setColourAr(v.colour_ar || '');
+  setters.setVehicleType(v.vehicle_type || 'cars');
+  setters.setRegionalSpecs(v.regional_specs || '');
+  setters.setSteering(v.steering || '');
   setters.setTransmission(v.transmission || 'automatic');
   setters.setFuel(v.fuel_type || 'petrol');
   setters.setBody(v.body_type || '');
@@ -141,6 +154,9 @@ export default function SellDetailsScreen() {
   const [trim, setTrim] = useState('');
   const [colour, setColour] = useState('');
   const [colourAr, setColourAr] = useState('');
+  const [vehicleType, setVehicleType] = useState('cars');
+  const [regionalSpecs, setRegionalSpecs] = useState('');
+  const [steering, setSteering] = useState('');
   const [transmission, setTransmission] = useState('automatic');
   const [fuel, setFuel] = useState('petrol');
   const [body, setBody] = useState('');
@@ -201,6 +217,9 @@ export default function SellDetailsScreen() {
       setTrim,
       setColour,
       setColourAr,
+      setVehicleType,
+      setRegionalSpecs,
+      setSteering,
       setTransmission,
       setFuel,
       setBody,
@@ -294,6 +313,11 @@ export default function SellDetailsScreen() {
         transmission: (transmission || undefined) as Transmission | undefined,
         fuel_type: (fuel || undefined) as FuelType | undefined,
         body_type: body || undefined,
+        specifications: {
+          vehicle_type: vehicleType || undefined,
+          regional_specs: regionalSpecs || undefined,
+          steering: steering || undefined,
+        },
         doors: doors ? Number(doors) : undefined,
         seats: seats ? Number(seats) : undefined,
         engine_size: engine || undefined,
@@ -402,6 +426,15 @@ export default function SellDetailsScreen() {
         ) : null}
 
         <FormSection title={t('sell.sectionVehicle')} defaultOpen>
+          <SelectField
+            label={t('sell.vehicleType')}
+            value={vehicleType}
+            options={VEHICLE_TYPE_OPTIONS.map((o) => ({
+              value: o.value,
+              label: t(o.labelKey),
+            }))}
+            onChange={setVehicleType}
+          />
           {makes.isError ? (
             <AppText variant="caption" muted>
               {t('filters.catalogUnavailable')}
@@ -458,8 +491,9 @@ export default function SellDetailsScreen() {
               <TextField
                 label={t('sell.price')}
                 value={price}
-                onChangeText={setPrice}
-                keyboardType="numeric"
+                onChangeText={(v) => setPrice(digitsOnly(v))}
+                keyboardType="number-pad"
+                inputMode="numeric"
                 error={clientErrors.price_aed || fieldError(fieldErrors, 'price_aed')}
               />
             </View>
@@ -467,8 +501,9 @@ export default function SellDetailsScreen() {
               <TextField
                 label={t('sell.mileage')}
                 value={mileage}
-                onChangeText={setMileage}
-                keyboardType="numeric"
+                onChangeText={(v) => setMileage(digitsOnly(v))}
+                keyboardType="number-pad"
+                inputMode="numeric"
                 error={clientErrors.mileage_km || fieldError(fieldErrors, 'mileage_km')}
               />
             </View>
@@ -493,7 +528,15 @@ export default function SellDetailsScreen() {
         <FormSection title={t('sell.sectionSpecs')} defaultOpen={isWide}>
           <View style={isWide ? styles.row2 : undefined}>
             <View style={isWide ? styles.col : undefined}>
-              <TextField label={t('sell.colour')} value={colour} onChangeText={setColour} />
+              <SelectField
+                label={t('filters.exteriorColour')}
+                value={colour}
+                options={COLOUR_OPTIONS.map((c) => ({ value: c, label: c }))}
+                onChange={setColour}
+                placeholder={t('filters.anyColour')}
+                clearable
+                clearLabel={t('filters.anyColour')}
+              />
             </View>
             <View style={isWide ? styles.col : undefined}>
               <TextField
@@ -503,6 +546,22 @@ export default function SellDetailsScreen() {
               />
             </View>
           </View>
+          <SelectField
+            label={t('sell.regionalSpecs')}
+            value={regionalSpecs}
+            options={SPECS_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+            onChange={setRegionalSpecs}
+            clearable
+            clearLabel={t('filters.anySpecs')}
+          />
+          <SelectField
+            label={t('sell.steering')}
+            value={steering}
+            options={STEERING_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+            onChange={setSteering}
+            clearable
+            clearLabel={t('filters.anySteering')}
+          />
           <SelectField
             label={t('sell.transmission')}
             value={transmission}

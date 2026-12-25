@@ -13,15 +13,35 @@ export function formatKm(km: number | null | undefined): string {
   return `${new Intl.NumberFormat('en-AE').format(km)} km`;
 }
 
+export function vehicleMakeName(v: Vehicle, locale: Locale): string {
+  if (typeof v.make === 'string') return v.make;
+  if (locale === 'ar' && v.make?.name_ar) return v.make.name_ar;
+  return v.make?.name ?? '';
+}
+
+export function vehicleModelName(v: Vehicle, locale: Locale): string {
+  if (typeof v.model === 'string') return v.model;
+  if (locale === 'ar' && v.model?.name_ar) return v.model.name_ar;
+  return v.model?.name ?? '';
+}
+
+export function vehicleYearModel(v: Vehicle, locale: Locale): string {
+  return [v.year, vehicleMakeName(v, locale), vehicleModelName(v, locale)]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function vehicleTitle(v: Vehicle, locale: Locale): string {
   if (locale === 'ar' && v.title_ar) return v.title_ar;
   if (v.title) return v.title;
-  const make =
-    typeof v.make === 'string' ? v.make : v.make?.name ?? '';
-  const model =
-    typeof v.model === 'string' ? v.model : v.model?.name ?? '';
-  const parts = [v.year, make, model, v.trim].filter(Boolean);
+  const parts = [vehicleYearModel(v, locale), v.trim].filter(Boolean);
   return parts.join(' ') || 'Vehicle';
+}
+
+export function vehicleRegionalSpecs(v: Vehicle): string | null {
+  const raw = v.regional_specs?.trim();
+  if (!raw) return null;
+  return /specs$/i.test(raw) ? raw : `${raw} specs`;
 }
 
 export function vehiclePhotoUrls(v: Vehicle): string[] {

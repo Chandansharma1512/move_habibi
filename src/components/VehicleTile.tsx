@@ -1,11 +1,19 @@
-import React, { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { Vehicle } from '@/src/types/api';
-import { formatAed, formatKm, vehiclePhotoUrls, vehicleTitle } from '@/src/utils/format';
-import { colors, placeholderCarImages, radii, shadows, spacing } from '@/src/theme/tokens';
+import {
+  formatAed,
+  vehiclePhotoUrls,
+  vehicleRegionalSpecs,
+  vehicleYearModel,
+} from '@/src/utils/format';
+import { colors, placeholderCarImages, radii, shadows } from '@/src/theme/tokens';
+import { addFavorite, listFavorites, removeFavorite } from '@/src/api/favorites';
+import { useAuth } from '@/src/providers/AuthProvider';
 import { ApiMediaImage } from './ApiMediaImage';
 import { AppText } from './ui/AppText';
 
@@ -13,7 +21,6 @@ type Props = {
   vehicle: Vehicle;
   onPress: () => void;
   placeholderIndex?: number;
-  /** denser marketplace tile (browse grid) */
   compact?: boolean;
 };
 
@@ -25,67 +32,64 @@ export function VehicleTile({
 }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? 'ar' : 'en';
+  const router = useRouter();
+  const { user } = useAuth();
+  const qc = useQueryClient();
   const photos = vehiclePhotoUrls(vehicle);
   const [photoState, setPhotoState] = useState({ id: vehicle.id, index: 0 });
   const photoIndex = photoState.id === vehicle.id ? photoState.index : 0;
-  const photo = photos[photoIndex] ?? null;
-  const scale = useRef(new Animated.Value(1)).current;
+  const photoCount = Math.max(photos.length, 1);
+  const safeIndex = photos.length ? photoIndex % photos.length : 0;
+  const photo = photos[safeIndex] ?? null;
 
-  const onHoverIn = () => {
-    Animated.spring(scale, {
-      toValue: 1.02,
-      useNativeDriver: true,
-      friction: 7,
-    }).start();
-  };
-  const onHoverOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      useNativeDriver: true,
-      friction: 7,
-    }).start();
+  const favorites = useQuery({
+    queryKey: ['favorites'],
+    queryFn: listFavorites,
+    enabled: !!user,
+  });
+  const saved = (favorites.data ?? []).some((item) => item.id === vehicle.id);
+
+  const toggleSave = useMutation({
+    mutationFn: async () => {
+      if (saved) await removeFavorite(vehicle.id);
+      else await addFavorite(vehicle.id);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['favorites'] });
+    },
+  });
+
+  const goPhoto = (delta: number) => {
+    if (photos.length < 2) return;
+    setPhotoState({
+      id: vehicle.id,
+      index: (safeIndex + delta + photos.length) % photos.length,
+    });
   };
 
-  const metaParts = [
-    vehicle.year ? String(vehicle.year) : null,
-    formatKm(vehicle.mileage_km),
-    vehicle.emirate,
-  ].filter(Boolean);
+  const city =
+    vehicle.city &&
+    vehicle.emirate &&
+    vehicle.city.trim().toLowerCase() === vehicle.emirate.trim().toLowerCase()
+      ? null
+      : vehicle.city;
+  const line3 = [vehicle.trim, vehicleRegionalSpecs(vehicle), city, vehicle.emirate].filter(
+    Boolean,
+  );
 
   return (
-    <Pressable
-      onPress={onPress}
-      onHoverIn={onHoverIn}
-      onHoverOut={onHoverOut}
-      onPressIn={onHoverIn}
-      onPressOut={onHoverOut}
-      style={styles.wrap}
-      accessibilityRole="link"
-    >
-      <Animated.View
-        style={[
-          styles.card,
-          shadows.card,
-          compact && styles.cardCompact,
-          { transform: [{ scale }] },
-        ]}
-      >
+    <View style={styles.wrap}>
+      <View style={[styles.card, shadows.card, compact && styles.cardCompact]}>
         <View style={styles.imageWrap}>
-          {photo ? (
-            <ApiMediaImage
-              uri={photo}
-              style={styles.image}
-              contentFit="cover"
-              recyclingKey={`vehicle-${vehicle.id}-${photoIndex}`}
-              onError={() =>
-                setPhotoState((state) => ({
-                  id: vehicle.id,
-                  index: (state.id === vehicle.id ? state.index : 0) + 1,
-                }))
-              }
-            />
-          ) : (
-            <>
+          <Pressable onPress={onPress} accessibilityRole="link" style={styles.imagePress}>
+            {photo ? (
+              <ApiMediaImage
+                uri={photo}
+                style={styles.image}
+                contentFit="cover"
+                recyclingKey={`vehicle-${vehicle.id}-${safeIndex}`}
+              />
+            ) : (
               <Image
                 source={{
                   uri: placeholderCarImages[placeholderIndex % placeholderCarImages.length],
@@ -96,59 +100,77 @@ export function VehicleTile({
                 cachePolicy="memory-disk"
                 recyclingKey={`vehicle-ph-${vehicle.id}`}
               />
-              <LinearGradient
-                colors={['transparent', 'rgba(10,16,20,0.58)']}
-                style={StyleSheet.absoluteFill}
-              />
-            </>
-          )}
-          <LinearGradient
-            colors={['rgba(10,16,20,0.22)', 'transparent', 'rgba(10,16,20,0.1)']}
-            locations={[0, 0.4, 1]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <View
-            style={[
-              styles.badge,
-              vehicle.listing_type === 'dealer' ? styles.badgeDealer : styles.badgePrivate,
-            ]}
+            )}
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={saved ? t('detail.saved') : t('detail.save')}
+            onPress={() => {
+              if (!user) {
+                router.push(`/${locale}/auth/login` as `/`);
+                return;
+              }
+              toggleSave.mutate();
+            }}
+            style={styles.heart}
           >
-            <AppText variant="overline" style={styles.badgeText}>
-              {vehicle.listing_type === 'dealer' ? t('browse.dealer') : t('browse.private')}
+            <AppText style={[styles.heartIcon, saved && styles.heartSaved]}>
+              {saved ? '♥' : '♡'}
+            </AppText>
+          </Pressable>
+
+          {photos.length > 1 ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('detail.prevPhoto')}
+                onPress={() => goPhoto(-1)}
+                style={[styles.arrow, styles.arrowPrev]}
+              >
+                <AppText style={styles.arrowText}>‹</AppText>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('detail.nextPhoto')}
+                onPress={() => goPhoto(1)}
+                style={[styles.arrow, styles.arrowNext]}
+              >
+                <AppText style={styles.arrowText}>›</AppText>
+              </Pressable>
+            </>
+          ) : null}
+
+          <View style={styles.count}>
+            <AppText style={styles.countText}>
+              {safeIndex + 1}/{photoCount}
             </AppText>
           </View>
         </View>
 
-        <View style={[styles.body, compact && styles.bodyCompact]}>
-          <AppText variant="price" style={[styles.price, compact && styles.priceCompact]}>
-            {formatAed(vehicle.price_aed, locale)}
-          </AppText>
-          <AppText variant="label" numberOfLines={2} style={styles.title}>
-            {vehicleTitle(vehicle, locale)}
-          </AppText>
-          <View style={styles.metaRow}>
-            {metaParts.map((part, i) => (
-              <React.Fragment key={`${part}-${i}`}>
-                {i > 0 ? <View style={styles.metaDot} /> : null}
-                <AppText variant="caption" style={styles.metaText}>
-                  {part}
-                </AppText>
-              </React.Fragment>
-            ))}
-          </View>
-          {vehicle.listing_type === 'dealer' && vehicle.dealer?.business_name ? (
-            <AppText variant="caption" numberOfLines={1} style={styles.dealerName}>
-              {vehicle.dealer.business_name}
+        <Pressable onPress={onPress} accessibilityRole="link">
+          <View style={[styles.body, compact && styles.bodyCompact]}>
+            <AppText variant="price" style={[styles.price, compact && styles.priceCompact]}>
+              {formatAed(vehicle.price_aed, locale)}
             </AppText>
-          ) : null}
-        </View>
-      </Animated.View>
-    </Pressable>
+            <AppText variant="label" numberOfLines={1} style={styles.title}>
+              {vehicleYearModel(vehicle, locale)}
+            </AppText>
+            {line3.length ? (
+              <AppText variant="caption" numberOfLines={2} style={styles.metaText}>
+                {line3.join(' · ')}
+              </AppText>
+            ) : null}
+            <AppText variant="caption" style={styles.viewListing}>
+              {t('browse.viewListing')}
+            </AppText>
+          </View>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
-/** Visual-only tiles when API inventory is empty — not presented as live listings. */
 export function AtmosphereTile({
   index,
   label,
@@ -168,10 +190,6 @@ export function AtmosphereTile({
             contentFit="cover"
             cachePolicy="memory-disk"
             recyclingKey={`atmosphere-${index}`}
-          />
-          <LinearGradient
-            colors={['transparent', 'rgba(10,16,20,0.72)']}
-            style={StyleSheet.absoluteFill}
           />
           <AppText variant="caption" style={styles.atmosphereLabel}>
             {label}
@@ -198,46 +216,83 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   imageWrap: {
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.mistDeep,
     position: 'relative',
+  },
+  imagePress: {
+    width: '100%',
   },
   image: {
     width: '100%',
     aspectRatio: 4 / 3,
   },
-  badge: {
+  heart: {
     position: 'absolute',
-    start: 10,
     top: 10,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(208,176,126,0.35)',
+    end: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(250,245,235,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 3,
   },
-  badgePrivate: {
-    backgroundColor: 'rgba(10,16,20,0.82)',
+  heartIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+    color: colors.ink,
   },
-  badgeDealer: {
-    backgroundColor: 'rgba(12,56,64,0.94)',
+  heartSaved: {
+    color: colors.danger,
   },
-  badgeText: {
-    color: colors.sand,
-    letterSpacing: 0.7,
-    fontSize: 10,
+  arrow: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,248,240,0.82)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 3,
+  },
+  arrowPrev: { start: 8 },
+  arrowNext: { end: 8 },
+  arrowText: {
+    fontSize: 22,
+    lineHeight: 24,
+    color: colors.ink,
+    marginTop: -2,
+  },
+  count: {
+    position: 'absolute',
+    bottom: 8,
+    end: 8,
+    backgroundColor: 'rgba(36,35,32,0.72)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    zIndex: 3,
+  },
+  countText: {
+    color: colors.paper,
+    fontSize: 11,
+    lineHeight: 14,
   },
   body: {
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 14,
-    gap: 5,
+    gap: 4,
     backgroundColor: colors.paper,
   },
   bodyCompact: {
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
-    gap: 4,
+    gap: 3,
   },
   price: {
     color: colors.price,
@@ -250,33 +305,19 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   title: {
-    fontSize: 13.5,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.ink,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 0,
-    marginTop: 2,
-  },
-  metaDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: colors.sandDeep,
-    marginHorizontal: 6,
-    opacity: 0.75,
   },
   metaText: {
     color: colors.muted,
     fontSize: 12,
     lineHeight: 16,
   },
-  dealerName: {
-    color: colors.tealBright,
-    marginTop: 2,
+  viewListing: {
+    color: colors.sandDeep,
+    marginTop: 4,
+    fontWeight: '600',
   },
   atmosphereLabel: {
     position: 'absolute',

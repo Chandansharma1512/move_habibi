@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { listMakes, listModelsForMake } from '@/src/api/catalog';
@@ -7,11 +7,17 @@ import { TextField } from '@/src/components/ui/TextField';
 import { SelectField } from '@/src/components/ui/SelectField';
 import { Button } from '@/src/components/ui/Button';
 import { AppText } from '@/src/components/ui/AppText';
-import { colors, emirateOptions, radii, spacing } from '@/src/theme/tokens';
+import { colors, emirateOptions, fonts, radii, spacing } from '@/src/theme/tokens';
+import { digitsOnly } from '@/src/utils/digits';
 import {
   BODY_OPTIONS,
+  COLOUR_OPTIONS,
   FUEL_OPTIONS,
+  SPECS_OPTIONS,
+  STEERING_OPTIONS,
   TRANSMISSION_OPTIONS,
+  VEHICLE_TYPE_OPTIONS,
+  YEAR_OPTIONS,
   type BrowseFilterState,
 } from '@/src/utils/vehicleFilters';
 
@@ -20,11 +26,11 @@ type Props = {
   onChange: (next: BrowseFilterState) => void;
   onApply: () => void;
   onReset: () => void;
-  /** Compact hero-style subset (make / model / emirate / price) */
+  /** Homepage / compact subset matching the reference search card */
   compact?: boolean;
-  /** Emphasize Apply as primary marketplace CTA */
   stickyActions?: boolean;
   title?: string;
+  applyLabel?: string;
 };
 
 export function VehicleFiltersForm({
@@ -35,9 +41,12 @@ export function VehicleFiltersForm({
   compact,
   stickyActions,
   title,
+  applyLabel,
 }: Props) {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
+  const { width } = useWindowDimensions();
+  const grid = width >= 760;
 
   const makes = useQuery({
     queryKey: ['catalog', 'makes'],
@@ -73,121 +82,235 @@ export function VehicleFiltersForm({
     })) ?? [];
 
   const emirateSelect = emirateOptions.map((e) => ({ value: e, label: e }));
+  const colourOptions = COLOUR_OPTIONS.map((c) => ({ value: c, label: c }));
+
+  const typeField = (
+    <SelectField
+      dense
+      label={t('filters.type')}
+      placeholder={t('filters.allTypes')}
+      value={value.vehicle_type}
+      options={VEHICLE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+      onChange={(vehicle_type) =>
+        set('vehicle_type', vehicle_type as BrowseFilterState['vehicle_type'])
+      }
+      clearable
+      clearLabel={t('filters.allTypes')}
+    />
+  );
 
   return (
     <View style={styles.wrap}>
       {title ? (
         <View style={styles.titleBlock}>
-          <View style={styles.titleRule} />
           <AppText variant="title" style={styles.title}>
             {title}
           </AppText>
         </View>
       ) : null}
 
-      <TextField
-        label={t('browse.keyword')}
-        value={value.q}
-        onChangeText={(q) => set('q', q)}
-        placeholder={t('home.searchCars')}
-      />
+      <View style={compact && grid ? styles.grid : undefined}>
+        <View style={compact && grid ? styles.gridItem : undefined}>{typeField}</View>
 
-      {makes.isError ? (
-        <AppText variant="caption" style={{ color: colors.sandDeep, marginBottom: spacing.sm }}>
-          {t('filters.catalogUnavailable')}
-        </AppText>
-      ) : (
-        <>
+        {makes.isError ? (
+          <AppText variant="caption" style={{ color: colors.sandDeep, marginBottom: spacing.sm }}>
+            {t('filters.catalogUnavailable')}
+          </AppText>
+        ) : (
+          <>
+            <View style={compact && grid ? styles.gridItem : undefined}>
+              <SelectField
+                dense
+                label={t('home.make')}
+                placeholder={t('filters.anyMake')}
+                value={value.make_id}
+                options={makeOptions}
+                onChange={(make_id) => set('make_id', make_id)}
+                clearable
+                clearLabel={t('filters.anyMake')}
+                disabled={makes.isLoading}
+              />
+            </View>
+            <View style={compact && grid ? styles.gridItem : undefined}>
+              <SelectField
+                dense
+                label={t('home.model')}
+                placeholder={value.make_id ? t('filters.anyModel') : t('filters.selectMakeFirst')}
+                value={value.model_id}
+                options={modelOptions}
+                onChange={(model_id) => set('model_id', model_id)}
+                clearable
+                clearLabel={t('filters.anyModel')}
+                disabled={!value.make_id || models.isLoading}
+              />
+            </View>
+          </>
+        )}
+
+        <View style={compact && grid ? styles.gridItem : undefined}>
           <SelectField
-            label={t('home.make')}
-            placeholder={t('home.make')}
-            value={value.make_id}
-            options={makeOptions}
-            onChange={(make_id) => set('make_id', make_id)}
+            dense
+            label={t('filters.bodyType')}
+            placeholder={t('filters.anyType')}
+            value={value.body_type}
+            options={BODY_OPTIONS.map((o) => ({
+              value: o.value,
+              label: t(o.labelKey),
+            }))}
+            onChange={(body_type) => set('body_type', body_type)}
             clearable
-            clearLabel={t('filters.any')}
-            disabled={makes.isLoading}
+            clearLabel={t('filters.anyType')}
           />
+        </View>
+
+        <View style={compact && grid ? styles.gridItem : undefined}>
+          <TextField
+            dense
+            label={t('home.priceUpTo')}
+            value={value.price_max}
+            onChangeText={(price_max) => set('price_max', digitsOnly(price_max))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            placeholder="150000"
+          />
+        </View>
+
+        <View style={compact && grid ? styles.gridItem : undefined}>
           <SelectField
-            label={t('home.model')}
-            placeholder={t('home.model')}
-            value={value.model_id}
-            options={modelOptions}
-            onChange={(model_id) => set('model_id', model_id)}
+            dense
+            label={t('filters.location')}
+            placeholder={t('filters.anyEmirate')}
+            value={value.emirate}
+            options={emirateSelect}
+            onChange={(emirate) => set('emirate', emirate)}
             clearable
-            clearLabel={t('filters.any')}
-            disabled={!value.make_id || models.isLoading}
+            clearLabel={t('filters.anyEmirate')}
           />
-        </>
-      )}
+        </View>
 
-      <SelectField
-        label={t('home.emirate')}
-        placeholder={t('home.emirate')}
-        value={value.emirate}
-        options={emirateSelect}
-        onChange={(emirate) => set('emirate', emirate)}
-        clearable
-        clearLabel={t('filters.any')}
-      />
+        <View style={compact && grid ? styles.gridItem : undefined}>
+          <SelectField
+            dense
+            label={t('filters.exteriorColour')}
+            placeholder={t('filters.anyColour')}
+            value={value.colour}
+            options={colourOptions}
+            onChange={(colour) => set('colour', colour)}
+            clearable
+            clearLabel={t('filters.anyColour')}
+          />
+        </View>
 
-      <TextField
-        label={t('home.priceUpTo')}
-        value={value.price_max}
-        onChangeText={(price_max) => set('price_max', price_max)}
-        keyboardType="numeric"
-      />
+        <View style={compact && grid ? styles.gridItem : undefined}>
+          <SelectField
+            dense
+            label={t('filters.fuelType')}
+            placeholder={t('filters.anyFuel')}
+            value={value.fuel_type}
+            options={FUEL_OPTIONS.map((o) => ({
+              value: o.value,
+              label: t(o.labelKey),
+            }))}
+            onChange={(fuel_type) => set('fuel_type', fuel_type)}
+            clearable
+            clearLabel={t('filters.anyFuel')}
+          />
+        </View>
+
+        <View style={compact && grid ? styles.gridItem : undefined}>
+          <SelectField
+            dense
+            label={t('filters.steering')}
+            placeholder={t('filters.anySteering')}
+            value={value.steering}
+            options={STEERING_OPTIONS.map((o) => ({
+              value: o.value,
+              label: t(o.labelKey),
+            }))}
+            onChange={(steering) => set('steering', steering)}
+            clearable
+            clearLabel={t('filters.anySteering')}
+          />
+        </View>
+
+        <View style={compact && grid ? styles.gridItem : undefined}>
+          <SelectField
+            dense
+            label={t('filters.minYear')}
+            placeholder={t('filters.anyYear')}
+            value={value.year_min}
+            options={YEAR_OPTIONS}
+            onChange={(year_min) => set('year_min', year_min)}
+            clearable
+            clearLabel={t('filters.anyYear')}
+          />
+        </View>
+      </View>
 
       {!compact ? (
         <>
           <TextField
-            label={t('filters.priceMin')}
-            value={value.price_min}
-            onChangeText={(price_min) => set('price_min', price_min)}
-            keyboardType="numeric"
+            dense
+            label={t('browse.keyword')}
+            value={value.q}
+            onChangeText={(q) => set('q', q)}
+            placeholder={t('home.searchCars')}
           />
           <TextField
-            label={t('filters.city')}
-            value={value.city}
-            onChangeText={(city) => set('city', city)}
+            dense
+            label={t('filters.priceMin')}
+            value={value.price_min}
+            onChangeText={(price_min) => set('price_min', digitsOnly(price_min))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+          />
+          <SelectField
+            dense
+            label={t('filters.yearMax')}
+            placeholder={t('filters.anyYear')}
+            value={value.year_max}
+            options={YEAR_OPTIONS}
+            onChange={(year_max) => set('year_max', year_max)}
+            clearable
+            clearLabel={t('filters.anyYear')}
+          />
+          <SelectField
+            dense
+            label={t('filters.regionalSpecs')}
+            placeholder={t('filters.anySpecs')}
+            value={value.regional_specs}
+            options={SPECS_OPTIONS.map((o) => ({
+              value: o.value,
+              label: t(o.labelKey),
+            }))}
+            onChange={(regional_specs) => set('regional_specs', regional_specs)}
+            clearable
+            clearLabel={t('filters.anySpecs')}
           />
           <View style={styles.row}>
             <View style={styles.half}>
               <TextField
-                label={t('filters.yearMin')}
-                value={value.year_min}
-                onChangeText={(year_min) => set('year_min', year_min)}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={styles.half}>
-              <TextField
-                label={t('filters.yearMax')}
-                value={value.year_max}
-                onChangeText={(year_max) => set('year_max', year_max)}
-                keyboardType="numeric"
-              />
-            </View>
-          </View>
-          <View style={styles.row}>
-            <View style={styles.half}>
-              <TextField
+                dense
                 label={t('filters.mileageMin')}
                 value={value.mileage_min}
-                onChangeText={(mileage_min) => set('mileage_min', mileage_min)}
-                keyboardType="numeric"
+                onChangeText={(mileage_min) => set('mileage_min', digitsOnly(mileage_min))}
+                keyboardType="number-pad"
+                inputMode="numeric"
               />
             </View>
             <View style={styles.half}>
               <TextField
+                dense
                 label={t('filters.mileageMax')}
                 value={value.mileage_max}
-                onChangeText={(mileage_max) => set('mileage_max', mileage_max)}
-                keyboardType="numeric"
+                onChangeText={(mileage_max) => set('mileage_max', digitsOnly(mileage_max))}
+                keyboardType="number-pad"
+                inputMode="numeric"
               />
             </View>
           </View>
           <SelectField
+            dense
             label={t('sell.transmission')}
             value={value.transmission}
             options={TRANSMISSION_OPTIONS.map((o) => ({
@@ -198,38 +321,15 @@ export function VehicleFiltersForm({
             clearable
             clearLabel={t('filters.any')}
           />
-          <SelectField
-            label={t('sell.fuel')}
-            value={value.fuel_type}
-            options={FUEL_OPTIONS.map((o) => ({
-              value: o.value,
-              label: t(o.labelKey),
-            }))}
-            onChange={(fuel_type) => set('fuel_type', fuel_type)}
-            clearable
-            clearLabel={t('filters.any')}
-          />
-          <SelectField
-            label={t('sell.body')}
-            value={value.body_type}
-            options={BODY_OPTIONS.map((o) => ({
-              value: o.value,
-              label: t(o.labelKey),
-            }))}
-            onChange={(body_type) => set('body_type', body_type)}
-            clearable
-            clearLabel={t('filters.any')}
-          />
-          <TextField
-            label={t('sell.colour')}
-            value={value.colour}
-            onChangeText={(colour) => set('colour', colour)}
-          />
         </>
       ) : null}
 
-      <View style={[styles.actions, stickyActions && styles.actionsSticky]}>
-        <Button label={t('browse.apply')} onPress={onApply} style={styles.applyBtn} />
+      <View style={[styles.actions, stickyActions && styles.actionsSticky, compact && grid && styles.actionsRow]}>
+        <Button
+          label={applyLabel ?? t('browse.apply')}
+          onPress={onApply}
+          style={styles.applyBtn}
+        />
         <Button label={t('browse.reset')} variant="secondary" onPress={onReset} />
       </View>
     </View>
@@ -237,18 +337,28 @@ export function VehicleFiltersForm({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  titleBlock: { gap: 10, marginBottom: spacing.sm },
-  titleRule: {
-    width: 32,
-    height: 3,
-    backgroundColor: colors.sand,
-    borderRadius: 2,
+  wrap: { gap: 2 },
+  titleBlock: { marginBottom: spacing.sm },
+  title: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontFamily: fonts.display,
   },
-  title: { fontSize: 22, lineHeight: 28 },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  gridItem: {
+    width: '18%',
+    minWidth: 120,
+    flexGrow: 1,
+    flexBasis: '15%',
+  },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
+  actionsRow: { flexDirection: 'row', alignItems: 'center' },
   actionsSticky: {
     marginTop: spacing.md,
     paddingTop: spacing.md,
@@ -256,7 +366,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
   },
   applyBtn: {
-    minHeight: 54,
+    minHeight: 40,
     borderRadius: radii.sm,
   },
 });

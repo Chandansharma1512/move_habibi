@@ -35,7 +35,7 @@ export function Button({
         ? colors.ink
         : variant === 'secondary'
           ? colors.ink
-          : colors.tealInk;
+          : colors.sandDeep;
 
   return (
     <Pressable
@@ -78,14 +78,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 50,
+    minHeight: 44,
   },
   primary: {
-    backgroundColor: colors.tealInk,
+    backgroundColor: colors.ink,
     ...shadows.lift,
   },
   primaryHover: {
-    backgroundColor: colors.tealBright,
+    backgroundColor: colors.sand,
   },
   secondary: {
     backgroundColor: colors.paper,

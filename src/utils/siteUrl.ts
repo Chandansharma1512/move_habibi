@@ -16,8 +16,9 @@ export function getSiteUrl(): string {
 /** Swap /en|/ar prefix while preserving the rest of the path. */
 export function localePath(path: string, locale: 'en' | 'ar'): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
-  if (/^\/(en|ar)(\/|$)/.test(normalized)) {
-    return normalized.replace(/^\/(en|ar)/, `/${locale}`);
+  const withoutBase = normalized.replace(/^\/move_habibi(?=\/|$)/, '') || '/';
+  if (/^\/(en|ar)(\/|$)/.test(withoutBase)) {
+    return withoutBase.replace(/^\/(en|ar)/, `/${locale}`);
   }
-  return `/${locale}${normalized === '/' ? '' : normalized}`;
+  return `/${locale}${withoutBase === '/' ? '' : withoutBase}`;
 }
