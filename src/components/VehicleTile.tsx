@@ -7,10 +7,12 @@ import { useTranslation } from 'react-i18next';
 import type { Vehicle } from '@/src/types/api';
 import {
   formatAed,
+  formatKm,
   vehiclePhotoUrls,
   vehicleRegionalSpecs,
   vehicleYearModel,
 } from '@/src/utils/format';
+import { BODY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '@/src/utils/vehicleFilters';
 import { colors, placeholderCarImages, radii, shadows } from '@/src/theme/tokens';
 import { addFavorite, listFavorites, removeFavorite } from '@/src/api/favorites';
 import { useAuth } from '@/src/providers/AuthProvider';
@@ -67,15 +69,21 @@ export function VehicleTile({
     });
   };
 
-  const city =
-    vehicle.city &&
-    vehicle.emirate &&
-    vehicle.city.trim().toLowerCase() === vehicle.emirate.trim().toLowerCase()
-      ? null
-      : vehicle.city;
-  const line3 = [vehicle.trim, vehicleRegionalSpecs(vehicle), vehicle.emirate, city].filter(
-    Boolean,
+  const typeKey = vehicleTypeLabelKey(vehicle.vehicle_type);
+  const bodyLabel = vehicleBodyLabel(vehicle.body_type, t);
+  const badge = [t(typeKey), bodyLabel].filter(Boolean).join(' · ');
+  const mileageValue = Number(vehicle.mileage_km);
+  const mileage =
+    vehicle.mileage_km != null && Number.isFinite(mileageValue) ? formatKm(mileageValue) : null;
+  const specLine = [vehicle.trim, vehicleRegionalSpecs(vehicle), mileage].filter(
+    (item): item is string => !!item,
   );
+  const city = vehicle.city?.trim() || null;
+  const location = vehicle.emirate?.trim() || null;
+  const placeLine = [city, location].filter((item, index, all): item is string => {
+    if (!item) return false;
+    return all.findIndex((value) => value?.toLowerCase() === item.toLowerCase()) === index;
+  });
 
   return (
     <View style={styles.wrap}>
@@ -102,6 +110,14 @@ export function VehicleTile({
               />
             )}
           </Pressable>
+
+          {badge ? (
+            <View style={styles.badge}>
+              <AppText style={styles.badgeText} numberOfLines={2}>
+                {badge}
+              </AppText>
+            </View>
+          ) : null}
 
           <Pressable
             accessibilityRole="button"
@@ -156,10 +172,23 @@ export function VehicleTile({
             <AppText variant="label" numberOfLines={1} style={styles.title}>
               {vehicleYearModel(vehicle, locale)}
             </AppText>
-            {line3.length ? (
-              <AppText variant="caption" numberOfLines={2} style={styles.metaText}>
-                {line3.join(' · ')}
-              </AppText>
+            {specLine.length ? (
+              <View style={styles.metaRow}>
+                {specLine.map((item) => (
+                  <AppText key={item} variant="caption" style={styles.metaText} numberOfLines={1}>
+                    {item}
+                  </AppText>
+                ))}
+              </View>
+            ) : null}
+            {placeLine.length ? (
+              <View style={styles.metaRow}>
+                {placeLine.map((item) => (
+                  <AppText key={item} variant="caption" style={styles.metaText} numberOfLines={1}>
+                    {item}
+                  </AppText>
+                ))}
+              </View>
             ) : null}
             <AppText variant="caption" style={styles.viewListing}>
               {t('browse.viewListing')}
@@ -169,6 +198,25 @@ export function VehicleTile({
       </View>
     </View>
   );
+}
+
+function vehicleTypeLabelKey(raw: string | null | undefined): string {
+  const value = (raw ?? '').trim().toLowerCase();
+  if (value.includes('motor')) return 'filters.typeMotorbikes';
+  if (value.includes('boat')) return 'filters.typeBoats';
+  if (value.includes('commercial')) return 'filters.typeCommercial';
+  const known = VEHICLE_TYPE_OPTIONS.find((option) => option.value === value);
+  return known?.labelKey ?? 'filters.typeCars';
+}
+
+function vehicleBodyLabel(
+  raw: string | null | undefined,
+  t: (key: string) => string,
+): string | null {
+  const value = (raw ?? '').trim();
+  if (!value) return null;
+  const option = BODY_OPTIONS.find((item) => item.value === value.toLowerCase());
+  return option ? t(option.labelKey) : value;
 }
 
 export function AtmosphereTile({
@@ -266,6 +314,27 @@ const styles = StyleSheet.create({
     color: colors.ink,
     marginTop: -2,
   },
+  badge: {
+    position: 'absolute',
+    top: 10,
+    start: 8,
+    maxWidth: '72%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(250,245,235,0.94)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    zIndex: 3,
+  },
+  badgeText: {
+    flexShrink: 1,
+    fontSize: 10,
+    lineHeight: 13,
+    color: colors.ink,
+    fontWeight: '600',
+  },
   count: {
     position: 'absolute',
     bottom: 8,
@@ -308,6 +377,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 19,
     color: colors.ink,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 2,
   },
   metaText: {
     color: colors.muted,
