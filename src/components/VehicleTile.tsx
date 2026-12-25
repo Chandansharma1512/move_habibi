@@ -73,7 +73,7 @@ export function VehicleTile({
     vehicle.city.trim().toLowerCase() === vehicle.emirate.trim().toLowerCase()
       ? null
       : vehicle.city;
-  const line3 = [vehicle.trim, vehicleRegionalSpecs(vehicle), city, vehicle.emirate].filter(
+  const line3 = [vehicle.trim, vehicleRegionalSpecs(vehicle), vehicle.emirate, city].filter(
     Boolean,
   );
 
